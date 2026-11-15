@@ -115,12 +115,15 @@ function buildManualTransferPayload(shareUrl, target, useDefault = true) {
   return payload
 }
 
-const {resolveComponent:_resolveComponent,createVNode:_createVNode,toDisplayString:_toDisplayString,createElementVNode:_createElementVNode,createTextVNode:_createTextVNode,withCtx:_withCtx,withModifiers:_withModifiers,withKeys:_withKeys,normalizeClass:_normalizeClass,openBlock:_openBlock,createElementBlock:_createElementBlock,createCommentVNode:_createCommentVNode,renderList:_renderList,Fragment:_Fragment,createBlock:_createBlock,vShow:_vShow,withDirectives:_withDirectives,unref:_unref,vModelText:_vModelText} = await importShared('vue');
+const {resolveComponent:_resolveComponent,createVNode:_createVNode,toDisplayString:_toDisplayString,createElementVNode:_createElementVNode,createTextVNode:_createTextVNode,withCtx:_withCtx,withModifiers:_withModifiers,withKeys:_withKeys,openBlock:_openBlock,createElementBlock:_createElementBlock,createCommentVNode:_createCommentVNode,normalizeClass:_normalizeClass,renderList:_renderList,Fragment:_Fragment,createBlock:_createBlock,vShow:_vShow,withDirectives:_withDirectives,unref:_unref,vModelText:_vModelText} = await importShared('vue');
 
 const _hoisted_1 = { class: "tg115-page" };
 const _hoisted_2 = { class: "text-caption text-medium-emphasis ml-3 status-summary" };
 const _hoisted_3 = { class: "text-h6" };
-const _hoisted_4 = { class: "text-body-2" };
+const _hoisted_4 = {
+  key: 0,
+  class: "text-caption text-medium-emphasis"
+};
 const _hoisted_5 = { class: "text-body-2" };
 const _hoisted_6 = { class: "text-body-2" };
 const _hoisted_7 = { class: "text-body-2" };
@@ -129,185 +132,186 @@ const _hoisted_9 = { class: "text-body-2" };
 const _hoisted_10 = { class: "text-body-2" };
 const _hoisted_11 = { class: "text-body-2" };
 const _hoisted_12 = { class: "text-body-2" };
-const _hoisted_13 = {
+const _hoisted_13 = { class: "text-body-2" };
+const _hoisted_14 = {
   key: 0,
   class: "text-caption text-warning"
 };
-const _hoisted_14 = { class: "text-body-2" };
 const _hoisted_15 = { class: "text-body-2" };
 const _hoisted_16 = { class: "text-body-2" };
-const _hoisted_17 = { key: 0 };
-const _hoisted_18 = {
-  key: 0,
-  class: "text-caption text-warning"
-};
+const _hoisted_17 = { class: "text-body-2" };
+const _hoisted_18 = { key: 0 };
 const _hoisted_19 = {
   key: 0,
-  class: "d-flex flex-wrap ga-2 mt-3"
+  class: "text-caption text-warning"
 };
 const _hoisted_20 = {
   key: 0,
+  class: "d-flex flex-wrap ga-2 mt-3"
+};
+const _hoisted_21 = {
+  key: 0,
   class: "text-caption text-medium-emphasis mb-3"
 };
-const _hoisted_21 = { class: "d-flex align-center ga-2 flex-wrap" };
-const _hoisted_22 = { class: "text-caption" };
-const _hoisted_23 = { class: "text-caption text-medium-emphasis mt-1" };
-const _hoisted_24 = {
+const _hoisted_22 = { class: "d-flex align-center ga-2 flex-wrap" };
+const _hoisted_23 = { class: "text-caption" };
+const _hoisted_24 = { class: "text-caption text-medium-emphasis mt-1" };
+const _hoisted_25 = {
   key: 0,
   class: "text-caption text-warning mt-1"
 };
-const _hoisted_25 = {
+const _hoisted_26 = {
   key: 1,
   class: "text-caption text-medium-emphasis mt-1"
 };
-const _hoisted_26 = { key: 0 };
-const _hoisted_27 = { key: 1 };
-const _hoisted_28 = { key: 2 };
-const _hoisted_29 = {
+const _hoisted_27 = { key: 0 };
+const _hoisted_28 = { key: 1 };
+const _hoisted_29 = { key: 2 };
+const _hoisted_30 = {
   key: 1,
   class: "text-caption text-medium-emphasis"
 };
-const _hoisted_30 = { class: "task-title" };
-const _hoisted_31 = { class: "text-caption text-medium-emphasis" };
+const _hoisted_31 = { class: "task-title" };
 const _hoisted_32 = { class: "text-caption text-medium-emphasis" };
-const _hoisted_33 = {
+const _hoisted_33 = { class: "text-caption text-medium-emphasis" };
+const _hoisted_34 = {
   key: 0,
   class: "text-caption text-medium-emphasis"
 };
-const _hoisted_34 = { key: 0 };
-const _hoisted_35 = {
+const _hoisted_35 = { key: 0 };
+const _hoisted_36 = {
   key: 1,
   class: "text-caption text-error"
 };
-const _hoisted_36 = {
+const _hoisted_37 = {
   key: 2,
   class: "text-caption text-warning"
 };
-const _hoisted_37 = {
+const _hoisted_38 = {
   key: 3,
   class: "text-caption text-medium-emphasis"
 };
-const _hoisted_38 = { class: "text-caption" };
-const _hoisted_39 = { class: "text-right" };
-const _hoisted_40 = {
+const _hoisted_39 = { class: "text-caption" };
+const _hoisted_40 = { class: "text-right" };
+const _hoisted_41 = {
   key: 0,
   class: "text-warning"
 };
-const _hoisted_41 = { class: "text-caption text-medium-emphasis" };
-const _hoisted_42 = {
+const _hoisted_42 = { class: "text-caption text-medium-emphasis" };
+const _hoisted_43 = {
   class: "manual-search-shell",
   "data-testid": "manual-search-root"
 };
-const _hoisted_43 = {
+const _hoisted_44 = {
   class: "manual-filter-row mb-2",
   "data-testid": "manual-source-filter"
 };
-const _hoisted_44 = { class: "manual-button-group" };
-const _hoisted_45 = ["onClick"];
-const _hoisted_46 = {
+const _hoisted_45 = { class: "manual-button-group" };
+const _hoisted_46 = ["onClick"];
+const _hoisted_47 = {
   class: "manual-search-toolbar",
   "data-testid": "manual-search-controls"
 };
-const _hoisted_47 = ["disabled"];
-const _hoisted_48 = {
+const _hoisted_48 = ["disabled"];
+const _hoisted_49 = {
   class: "manual-filter-row mt-3 mb-2",
   "data-testid": "manual-resource-filter"
 };
-const _hoisted_49 = { class: "manual-button-group" };
-const _hoisted_50 = ["onClick"];
-const _hoisted_51 = {
+const _hoisted_50 = { class: "manual-button-group" };
+const _hoisted_51 = ["onClick"];
+const _hoisted_52 = {
   key: 0,
   class: "manual-count"
 };
-const _hoisted_52 = {
+const _hoisted_53 = {
   key: 0,
   class: "manual-filter-row mb-3",
   "data-testid": "manual-detail-filter"
 };
-const _hoisted_53 = { class: "manual-filter-label" };
-const _hoisted_54 = { class: "manual-button-group" };
-const _hoisted_55 = ["onClick"];
-const _hoisted_56 = {
+const _hoisted_54 = { class: "manual-filter-label" };
+const _hoisted_55 = { class: "manual-button-group" };
+const _hoisted_56 = ["onClick"];
+const _hoisted_57 = {
   key: 1,
   class: "manual-source-summary"
 };
-const _hoisted_57 = {
+const _hoisted_58 = {
   key: 3,
   class: "manual-loading",
   role: "status",
   "aria-live": "polite"
 };
-const _hoisted_58 = {
+const _hoisted_59 = {
   key: 4,
   class: "manual-result-grid",
   "data-testid": "manual-search-results"
 };
-const _hoisted_59 = { class: "manual-result-badges" };
-const _hoisted_60 = { class: "manual-badge" };
+const _hoisted_60 = { class: "manual-result-badges" };
 const _hoisted_61 = { class: "manual-badge" };
-const _hoisted_62 = {
+const _hoisted_62 = { class: "manual-badge" };
+const _hoisted_63 = {
   key: 0,
   class: "manual-badge"
 };
-const _hoisted_63 = {
+const _hoisted_64 = {
   key: 1,
   class: "manual-badge success"
 };
-const _hoisted_64 = { class: "manual-result-title" };
-const _hoisted_65 = {
+const _hoisted_65 = { class: "manual-result-title" };
+const _hoisted_66 = {
   key: 0,
   class: "manual-result-meta"
 };
-const _hoisted_66 = { class: "manual-result-text" };
-const _hoisted_67 = { class: "manual-result-actions" };
-const _hoisted_68 = ["onClick"];
+const _hoisted_67 = { class: "manual-result-text" };
+const _hoisted_68 = { class: "manual-result-actions" };
 const _hoisted_69 = ["onClick"];
 const _hoisted_70 = ["onClick"];
-const _hoisted_71 = {
+const _hoisted_71 = ["onClick"];
+const _hoisted_72 = {
   key: 1,
   class: "manual-copy-inline",
   role: "status"
 };
-const _hoisted_72 = { class: "manual-copy-guidance" };
-const _hoisted_73 = {
+const _hoisted_73 = { class: "manual-copy-guidance" };
+const _hoisted_74 = {
   class: "manual-copy-link",
   "aria-label": "完整资源链接"
 };
-const _hoisted_74 = { class: "manual-copy-inline-actions" };
-const _hoisted_75 = {
+const _hoisted_75 = { class: "manual-copy-inline-actions" };
+const _hoisted_76 = {
   key: 5,
   class: "manual-empty-state"
 };
-const _hoisted_76 = { class: "frontend-build-info text-caption text-medium-emphasis mt-2" };
-const _hoisted_77 = {
+const _hoisted_77 = { class: "frontend-build-info text-caption text-medium-emphasis mt-2" };
+const _hoisted_78 = {
   key: 0,
   class: "manual-default-target"
 };
-const _hoisted_78 = {
+const _hoisted_79 = {
   key: 1,
   class: "manual-directory-toolbar"
 };
-const _hoisted_79 = ["disabled"];
 const _hoisted_80 = ["disabled"];
-const _hoisted_81 = { class: "text-caption text-medium-emphasis" };
-const _hoisted_82 = ["disabled"];
-const _hoisted_83 = {
+const _hoisted_81 = ["disabled"];
+const _hoisted_82 = { class: "text-caption text-medium-emphasis" };
+const _hoisted_83 = ["disabled"];
+const _hoisted_84 = {
   key: 2,
   class: "manual-loading",
   role: "status"
 };
-const _hoisted_84 = {
+const _hoisted_85 = {
   key: 3,
   class: "manual-directory-list"
 };
-const _hoisted_85 = ["onClick"];
-const _hoisted_86 = {
+const _hoisted_86 = ["onClick"];
+const _hoisted_87 = {
   key: 4,
   class: "manual-empty-state"
 };
-const _hoisted_87 = { class: "text-caption text-medium-emphasis" };
+const _hoisted_88 = { class: "text-caption text-medium-emphasis" };
 const {computed,getCurrentInstance,onMounted,onUnmounted,reactive,ref,watch} = await importShared('vue');
-const FRONTEND_VERSION = "4.8.34";
+const FRONTEND_VERSION = "4.8.35";
 const MANUAL_CACHE_KEY = "TgSearch115:manual-search:v2";
 const FORCE_TIMELINE_CONFIRMATION = "强制清理诊断记录";
 const _sfc_main = {
@@ -318,8 +322,8 @@ const _sfc_main = {
   },
   emits: ["close", "back"],
   setup(__props, { emit: __emit }) {
-    const FRONTEND_BUILD_ID = "v4.8.34-juying-dev-api" ;
-    const FRONTEND_BUILD_TIME = "2026-09-23T12:34:28.746Z" ;
+    const FRONTEND_BUILD_ID = "v4.8.35-tg-runtime-status" ;
+    const FRONTEND_BUILD_TIME = "2026-11-15T08:57:04.414Z" ;
     const props = __props;
     const emit = __emit;
     const instance = getCurrentInstance();
@@ -797,7 +801,7 @@ const _sfc_main = {
       scheduler: { running: false, last_run: "", next_run: "", scanned_count: 0, queue_size: 0 },
       recognition: { waiting: 0, active: 0, max_active: 0, last_wait_seconds: 0, retries: 0, identity_unavailable: 0, stopping: false },
       sources: {},
-      tg: { enabled: true, configured_channels: 0, enabled_channels: 0, status: "empty" },
+      tg: { enabled: null, configured_channels: null, enabled_channels: null, status: "unknown" },
       pansou: { enabled: false, last_request: "", last_success: "", last_error: "", result_count: 0, type_counts: {}, cache_hits: 0, deduplicated: 0, rule_passed: 0, identity_checked: 0, safe_candidates: 0 },
       juying: { enabled: false, auth_valid: false, last_error: "", last_error_status: null, retry_after: 0, cache_hit: false, result_count: 0, source_status: {}, summary: {} },
       tasks: []
@@ -813,7 +817,16 @@ const _sfc_main = {
     const statusLoading = ref(false);
     const statusExpanded = ref(false);
     const statusText = computed(() => {
-      const tgState = runtime.tg?.status === "disabled" ? "已关闭" : runtime.tg?.status === "empty" ? "已启用但无频道" : "已启用";
+      let tgState = "状态读取中";
+      if (runtime.tg.enabled === false || runtime.tg.status === "disabled") {
+        tgState = "已关闭";
+      } else if (runtime.tg.status === "enabled") {
+        tgState = `已启用（${runtime.tg.enabled_channels} 个频道）`;
+      } else if (runtime.tg.status === "empty") {
+        tgState = runtime.tg.configured_channels > 0 ? "已启用但频道均已停用" : "已启用但未配置频道";
+      } else if (runtime.tg.status === "unavailable") {
+        tgState = "状态读取失败";
+      }
       return `${config.enabled ? "运行中" : "已停用"} · TG ${tgState} · 115 ${loginOk.value ? "已登录" : "未登录"} · PanSou ${runtime.pansou.enabled ? "已启用" : "未启用"} · 聚影 ${runtime.juying.enabled ? "已启用" : "未启用"}`;
     });
     const versionMismatch = computed(() => !!runtime.plugin_version && runtime.plugin_version !== FRONTEND_VERSION);
@@ -826,7 +839,7 @@ const _sfc_main = {
     const activeTaskCount = computed(() => runtime.tasks.filter((task) => ACTIVE_TASK_STATUSES.has(task.status)).length);
     let statusTimer = null;
     const sourceStates = computed(() => Object.entries(runtime.sources || {}).map(([name, state]) => ({ name, ...state })));
-    const channelCount = computed(() => Array.isArray(config.tg_channels) ? config.tg_channels.length : 0);
+    const channelCount = computed(() => runtime.tg.configured_channels);
     const loginOk = computed(() => {
       const c = String(config.p115_cookie || "");
       return c.length > 0 && ["UID", "CID", "SEID"].every((k) => c.includes(k + "="));
@@ -945,19 +958,27 @@ const _sfc_main = {
       statusLoading.value = true;
       try {
         const res = await props.api.get(`plugin/${PID.value}/runtime/status`);
-        const data = res && typeof res === "object" && "data" in res && ("success" in res || "code" in res) ? res.data : res;
+        const data = unwrapApiResponse(res);
         if (data?.success) {
           runtime.plugin_version = String(data.plugin_version || "");
           Object.assign(runtime.scheduler, data.scheduler || {});
           Object.assign(runtime.recognition, data.recognition || {});
           runtime.sources = data.sources || {};
+          if (data.tg && typeof data.tg === "object" && !Array.isArray(data.tg)) {
+            Object.assign(runtime.tg, data.tg);
+          } else if (runtime.tg.configured_channels === null) {
+            runtime.tg.status = "unavailable";
+          }
           Object.assign(runtime.pansou, data.pansou || {});
           Object.assign(runtime.juying, data.juying || {});
           runtime.tasks = Array.isArray(data.tasks) ? data.tasks : [];
           Object.assign(timeline, data.timeline || { total: 0, active_count: 0, terminal_count: 0, items: [] });
           sourceHealth.value = data.source_health || {};
+        } else if (runtime.tg.configured_channels === null) {
+          runtime.tg.status = "unavailable";
         }
       } catch {
+        if (runtime.tg.configured_channels === null) runtime.tg.status = "unavailable";
       } finally {
         statusLoading.value = false;
       }
@@ -1120,7 +1141,8 @@ const _sfc_main = {
                           }, {
                             default: _withCtx(() => [
                               _cache[15] || (_cache[15] = _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "TG 频道数", -1)),
-                              _createElementVNode("div", _hoisted_3, _toDisplayString(channelCount.value), 1)
+                              _createElementVNode("div", _hoisted_3, _toDisplayString(channelCount.value ?? (runtime.tg.status === "unavailable" ? "读取失败" : "读取中")), 1),
+                              runtime.tg.enabled_channels !== null ? (_openBlock(), _createElementBlock("div", _hoisted_4, "其中 " + _toDisplayString(runtime.tg.enabled_channels) + " 个频道已启用", 1)) : _createCommentVNode("", true)
                             ]),
                             _: 1
                           }),
@@ -1152,7 +1174,7 @@ const _sfc_main = {
                           }, {
                             default: _withCtx(() => [
                               _cache[18] || (_cache[18] = _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "上次周期扫描", -1)),
-                              _createElementVNode("div", _hoisted_4, _toDisplayString(formatTime(runtime.scheduler.last_run)), 1)
+                              _createElementVNode("div", _hoisted_5, _toDisplayString(formatTime(runtime.scheduler.last_run)), 1)
                             ]),
                             _: 1
                           }),
@@ -1162,7 +1184,7 @@ const _sfc_main = {
                           }, {
                             default: _withCtx(() => [
                               _cache[19] || (_cache[19] = _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "下次周期扫描", -1)),
-                              _createElementVNode("div", _hoisted_5, _toDisplayString(formatTime(runtime.scheduler.next_run)), 1)
+                              _createElementVNode("div", _hoisted_6, _toDisplayString(formatTime(runtime.scheduler.next_run)), 1)
                             ]),
                             _: 1
                           }),
@@ -1172,7 +1194,7 @@ const _sfc_main = {
                           }, {
                             default: _withCtx(() => [
                               _cache[20] || (_cache[20] = _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "队列 / 本轮订阅", -1)),
-                              _createElementVNode("div", _hoisted_6, _toDisplayString(runtime.scheduler.queue_size || 0) + " / " + _toDisplayString(runtime.scheduler.scanned_count || 0), 1)
+                              _createElementVNode("div", _hoisted_7, _toDisplayString(runtime.scheduler.queue_size || 0) + " / " + _toDisplayString(runtime.scheduler.scanned_count || 0), 1)
                             ]),
                             _: 1
                           }),
@@ -1182,7 +1204,7 @@ const _sfc_main = {
                           }, {
                             default: _withCtx(() => [
                               _cache[21] || (_cache[21] = _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "TMDB 识别队列", -1)),
-                              _createElementVNode("div", _hoisted_7, "等待 " + _toDisplayString(runtime.recognition.waiting || 0) + " / 活动 " + _toDisplayString(runtime.recognition.active || 0), 1)
+                              _createElementVNode("div", _hoisted_8, "等待 " + _toDisplayString(runtime.recognition.waiting || 0) + " / 活动 " + _toDisplayString(runtime.recognition.active || 0), 1)
                             ]),
                             _: 1
                           }),
@@ -1192,7 +1214,7 @@ const _sfc_main = {
                           }, {
                             default: _withCtx(() => [
                               _cache[22] || (_cache[22] = _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "TMDB 最大并发", -1)),
-                              _createElementVNode("div", _hoisted_8, _toDisplayString(runtime.recognition.max_active || 0) + " / 1", 1)
+                              _createElementVNode("div", _hoisted_9, _toDisplayString(runtime.recognition.max_active || 0) + " / 1", 1)
                             ]),
                             _: 1
                           }),
@@ -1202,7 +1224,7 @@ const _sfc_main = {
                           }, {
                             default: _withCtx(() => [
                               _cache[23] || (_cache[23] = _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "识别恢复", -1)),
-                              _createElementVNode("div", _hoisted_9, "重试 " + _toDisplayString(runtime.recognition.retries || 0) + " / 暂不可用 " + _toDisplayString(runtime.recognition.identity_unavailable || 0), 1)
+                              _createElementVNode("div", _hoisted_10, "重试 " + _toDisplayString(runtime.recognition.retries || 0) + " / 暂不可用 " + _toDisplayString(runtime.recognition.identity_unavailable || 0), 1)
                             ]),
                             _: 1
                           }),
@@ -1212,7 +1234,7 @@ const _sfc_main = {
                           }, {
                             default: _withCtx(() => [
                               _cache[24] || (_cache[24] = _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "PanSou", -1)),
-                              _createElementVNode("div", _hoisted_10, _toDisplayString(runtime.pansou.enabled ? "已启用" : "未启用") + " · 最近 " + _toDisplayString(runtime.pansou.result_count || 0) + " 条", 1)
+                              _createElementVNode("div", _hoisted_11, _toDisplayString(runtime.pansou.enabled ? "已启用" : "未启用") + " · 最近 " + _toDisplayString(runtime.pansou.result_count || 0) + " 条", 1)
                             ]),
                             _: 1
                           }),
@@ -1222,7 +1244,7 @@ const _sfc_main = {
                           }, {
                             default: _withCtx(() => [
                               _cache[25] || (_cache[25] = _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "PanSou 处理", -1)),
-                              _createElementVNode("div", _hoisted_11, "去重 " + _toDisplayString(runtime.pansou.deduplicated || 0) + " / 规则 " + _toDisplayString(runtime.pansou.rule_passed || 0) + " / 安全 " + _toDisplayString(runtime.pansou.safe_candidates || 0), 1)
+                              _createElementVNode("div", _hoisted_12, "去重 " + _toDisplayString(runtime.pansou.deduplicated || 0) + " / 规则 " + _toDisplayString(runtime.pansou.rule_passed || 0) + " / 安全 " + _toDisplayString(runtime.pansou.safe_candidates || 0), 1)
                             ]),
                             _: 1
                           }),
@@ -1232,8 +1254,8 @@ const _sfc_main = {
                           }, {
                             default: _withCtx(() => [
                               _cache[26] || (_cache[26] = _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "PanSou 最近状态", -1)),
-                              _createElementVNode("div", _hoisted_12, _toDisplayString(formatTime(runtime.pansou.last_success)) + " · 缓存 " + _toDisplayString(runtime.pansou.cache_hits || 0), 1),
-                              runtime.pansou.last_error ? (_openBlock(), _createElementBlock("div", _hoisted_13, _toDisplayString(runtime.pansou.last_error), 1)) : _createCommentVNode("", true)
+                              _createElementVNode("div", _hoisted_13, _toDisplayString(formatTime(runtime.pansou.last_success)) + " · 缓存 " + _toDisplayString(runtime.pansou.cache_hits || 0), 1),
+                              runtime.pansou.last_error ? (_openBlock(), _createElementBlock("div", _hoisted_14, _toDisplayString(runtime.pansou.last_error), 1)) : _createCommentVNode("", true)
                             ]),
                             _: 1
                           }),
@@ -1243,7 +1265,7 @@ const _sfc_main = {
                           }, {
                             default: _withCtx(() => [
                               _cache[27] || (_cache[27] = _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "聚影开发者 API", -1)),
-                              _createElementVNode("div", _hoisted_14, _toDisplayString(runtime.juying.enabled ? "已启用" : "未启用") + " · 最近 " + _toDisplayString(runtime.juying.result_count || 0) + " 条", 1)
+                              _createElementVNode("div", _hoisted_15, _toDisplayString(runtime.juying.enabled ? "已启用" : "未启用") + " · 最近 " + _toDisplayString(runtime.juying.result_count || 0) + " 条", 1)
                             ]),
                             _: 1
                           }),
@@ -1253,7 +1275,7 @@ const _sfc_main = {
                           }, {
                             default: _withCtx(() => [
                               _cache[28] || (_cache[28] = _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "聚影来源状态", -1)),
-                              _createElementVNode("div", _hoisted_15, _toDisplayString(runtime.juying.source_status?.juying || "尚未请求") + " · API 缓存 " + _toDisplayString(runtime.juying.cache_hit ? "命中" : "未命中"), 1)
+                              _createElementVNode("div", _hoisted_16, _toDisplayString(runtime.juying.source_status?.juying || "尚未请求") + " · API 缓存 " + _toDisplayString(runtime.juying.cache_hit ? "命中" : "未命中"), 1)
                             ]),
                             _: 1
                           }),
@@ -1263,18 +1285,18 @@ const _sfc_main = {
                           }, {
                             default: _withCtx(() => [
                               _cache[29] || (_cache[29] = _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "聚影最近诊断", -1)),
-                              _createElementVNode("div", _hoisted_16, [
+                              _createElementVNode("div", _hoisted_17, [
                                 _createTextVNode("鉴权 " + _toDisplayString(runtime.juying.auth_valid ? "正常" : "未确认"), 1),
-                                runtime.juying.retry_after ? (_openBlock(), _createElementBlock("span", _hoisted_17, " · " + _toDisplayString(runtime.juying.retry_after) + " 秒后重试", 1)) : _createCommentVNode("", true)
+                                runtime.juying.retry_after ? (_openBlock(), _createElementBlock("span", _hoisted_18, " · " + _toDisplayString(runtime.juying.retry_after) + " 秒后重试", 1)) : _createCommentVNode("", true)
                               ]),
-                              runtime.juying.last_error ? (_openBlock(), _createElementBlock("div", _hoisted_18, _toDisplayString(runtime.juying.last_error), 1)) : _createCommentVNode("", true)
+                              runtime.juying.last_error ? (_openBlock(), _createElementBlock("div", _hoisted_19, _toDisplayString(runtime.juying.last_error), 1)) : _createCommentVNode("", true)
                             ]),
                             _: 1
                           })
                         ]),
                         _: 1
                       }),
-                      sourceStates.value.length ? (_openBlock(), _createElementBlock("div", _hoisted_19, [
+                      sourceStates.value.length ? (_openBlock(), _createElementBlock("div", _hoisted_20, [
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(sourceStates.value, (source) => {
                           return _openBlock(), _createBlock(_component_v_chip, {
                             key: source.name,
@@ -1366,13 +1388,13 @@ const _sfc_main = {
                   _createVNode(_component_v_divider),
                   _createVNode(_component_v_card_text, { class: "px-4 py-3" }, {
                     default: _withCtx(() => [
-                      healthLabels.value ? (_openBlock(), _createElementBlock("div", _hoisted_20, _toDisplayString(healthLabels.value), 1)) : _createCommentVNode("", true),
+                      healthLabels.value ? (_openBlock(), _createElementBlock("div", _hoisted_21, _toDisplayString(healthLabels.value), 1)) : _createCommentVNode("", true),
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(timeline.items, (run) => {
                         return _openBlock(), _createElementBlock("div", {
                           key: run.run_id,
                           class: "mb-3"
                         }, [
-                          _createElementVNode("div", _hoisted_21, [
+                          _createElementVNode("div", _hoisted_22, [
                             _createVNode(_component_v_chip, {
                               size: "x-small",
                               color: timelineColor(run.status)
@@ -1391,18 +1413,18 @@ const _sfc_main = {
                                 _createTextVNode(" S" + _toDisplayString(String(run.season).padStart(2, "0")), 1)
                               ], 64)) : _createCommentVNode("", true)
                             ]),
-                            _createElementVNode("span", _hoisted_22, _toDisplayString(run.stage), 1)
+                            _createElementVNode("span", _hoisted_23, _toDisplayString(run.stage), 1)
                           ]),
-                          _createElementVNode("div", _hoisted_23, _toDisplayString(run.events?.map((e) => e.summary).filter(Boolean).join(" → ") || run.reason || "等待诊断事件"), 1),
-                          run.organize_wait_reason ? (_openBlock(), _createElementBlock("div", _hoisted_24, "当前：" + _toDisplayString(run.organize_wait_reason), 1)) : _createCommentVNode("", true),
-                          run.btih_prefix || run.last_reconcile_at ? (_openBlock(), _createElementBlock("div", _hoisted_25, [
-                            run.btih_prefix ? (_openBlock(), _createElementBlock("span", _hoisted_26, "BTIH " + _toDisplayString(run.btih_prefix) + "…", 1)) : _createCommentVNode("", true),
-                            run.last_reconcile_at ? (_openBlock(), _createElementBlock("span", _hoisted_27, " · 最近检查 " + _toDisplayString(formatTime(run.last_reconcile_at)), 1)) : _createCommentVNode("", true),
-                            run.status === "waiting_organize" ? (_openBlock(), _createElementBlock("span", _hoisted_28, " · 已等待 " + _toDisplayString(formatWaitDuration(run.started_at)), 1)) : _createCommentVNode("", true)
+                          _createElementVNode("div", _hoisted_24, _toDisplayString(run.events?.map((e) => e.summary).filter(Boolean).join(" → ") || run.reason || "等待诊断事件"), 1),
+                          run.organize_wait_reason ? (_openBlock(), _createElementBlock("div", _hoisted_25, "当前：" + _toDisplayString(run.organize_wait_reason), 1)) : _createCommentVNode("", true),
+                          run.btih_prefix || run.last_reconcile_at ? (_openBlock(), _createElementBlock("div", _hoisted_26, [
+                            run.btih_prefix ? (_openBlock(), _createElementBlock("span", _hoisted_27, "BTIH " + _toDisplayString(run.btih_prefix) + "…", 1)) : _createCommentVNode("", true),
+                            run.last_reconcile_at ? (_openBlock(), _createElementBlock("span", _hoisted_28, " · 最近检查 " + _toDisplayString(formatTime(run.last_reconcile_at)), 1)) : _createCommentVNode("", true),
+                            run.status === "waiting_organize" ? (_openBlock(), _createElementBlock("span", _hoisted_29, " · 已等待 " + _toDisplayString(formatWaitDuration(run.started_at)), 1)) : _createCommentVNode("", true)
                           ])) : _createCommentVNode("", true)
                         ]);
                       }), 128)),
-                      !timeline.items?.length ? (_openBlock(), _createElementBlock("div", _hoisted_29, "尚无订阅处理诊断记录")) : _createCommentVNode("", true)
+                      !timeline.items?.length ? (_openBlock(), _createElementBlock("div", _hoisted_30, "尚无订阅处理诊断记录")) : _createCommentVNode("", true)
                     ]),
                     _: 1
                   })
@@ -1515,16 +1537,16 @@ const _sfc_main = {
                             key: `${task.btih}-${task.submitted_at}`
                           }, [
                             _createElementVNode("td", null, [
-                              _createElementVNode("div", _hoisted_30, _toDisplayString(task.title), 1),
-                              _createElementVNode("div", _hoisted_31, "115 直接磁力 · task " + _toDisplayString(String(task.task_id || "").slice(0, 12)) + "...", 1),
-                              _createElementVNode("div", _hoisted_32, "BTIH " + _toDisplayString(String(task.btih || "").slice(0, 12)) + "...", 1),
-                              task.target_cid ? (_openBlock(), _createElementBlock("div", _hoisted_33, [
+                              _createElementVNode("div", _hoisted_31, _toDisplayString(task.title), 1),
+                              _createElementVNode("div", _hoisted_32, "115 直接磁力 · task " + _toDisplayString(String(task.task_id || "").slice(0, 12)) + "...", 1),
+                              _createElementVNode("div", _hoisted_33, "BTIH " + _toDisplayString(String(task.btih || "").slice(0, 12)) + "...", 1),
+                              task.target_cid ? (_openBlock(), _createElementBlock("div", _hoisted_34, [
                                 _createTextVNode(" 115 目标 cid " + _toDisplayString(task.target_cid), 1),
-                                task.download_name ? (_openBlock(), _createElementBlock("span", _hoisted_34, " · " + _toDisplayString(task.download_name), 1)) : _createCommentVNode("", true)
+                                task.download_name ? (_openBlock(), _createElementBlock("span", _hoisted_35, " · " + _toDisplayString(task.download_name), 1)) : _createCommentVNode("", true)
                               ])) : _createCommentVNode("", true),
-                              task.error_message ? (_openBlock(), _createElementBlock("div", _hoisted_35, _toDisplayString(task.error_message), 1)) : _createCommentVNode("", true),
-                              task.organize_wait_reason ? (_openBlock(), _createElementBlock("div", _hoisted_36, _toDisplayString(task.organize_wait_reason), 1)) : _createCommentVNode("", true),
-                              task.last_reconcile_at ? (_openBlock(), _createElementBlock("div", _hoisted_37, "最近对账 " + _toDisplayString(formatTime(task.last_reconcile_at)), 1)) : _createCommentVNode("", true)
+                              task.error_message ? (_openBlock(), _createElementBlock("div", _hoisted_36, _toDisplayString(task.error_message), 1)) : _createCommentVNode("", true),
+                              task.organize_wait_reason ? (_openBlock(), _createElementBlock("div", _hoisted_37, _toDisplayString(task.organize_wait_reason), 1)) : _createCommentVNode("", true),
+                              task.last_reconcile_at ? (_openBlock(), _createElementBlock("div", _hoisted_38, "最近对账 " + _toDisplayString(formatTime(task.last_reconcile_at)), 1)) : _createCommentVNode("", true)
                             ]),
                             _createElementVNode("td", null, [
                               _createVNode(_component_v_chip, {
@@ -1538,8 +1560,8 @@ const _sfc_main = {
                                 _: 2
                               }, 1032, ["color"])
                             ]),
-                            _createElementVNode("td", _hoisted_38, _toDisplayString(formatTime(task.submitted_at)), 1),
-                            _createElementVNode("td", _hoisted_39, [
+                            _createElementVNode("td", _hoisted_39, _toDisplayString(formatTime(task.submitted_at)), 1),
+                            _createElementVNode("td", _hoisted_40, [
                               ["failed", "timed_out"].includes(task.status) ? (_openBlock(), _createBlock(_component_v_btn, {
                                 key: 0,
                                 icon: "",
@@ -1624,7 +1646,7 @@ const _sfc_main = {
                 _createVNode(_component_v_card_text, null, {
                   default: _withCtx(() => [
                     _createElementVNode("p", null, "将清除 " + _toDisplayString(terminalTaskCount.value) + " 条已结束的本地磁力下载任务记录。", 1),
-                    activeTaskCount.value ? (_openBlock(), _createElementBlock("p", _hoisted_40, "当前有 " + _toDisplayString(activeTaskCount.value) + " 条任务仍在处理，服务器会拒绝此次清除。", 1)) : _createCommentVNode("", true),
+                    activeTaskCount.value ? (_openBlock(), _createElementBlock("p", _hoisted_41, "当前有 " + _toDisplayString(activeTaskCount.value) + " 条任务仍在处理，服务器会拒绝此次清除。", 1)) : _createCommentVNode("", true),
                     _cache[42] || (_cache[42] = _createElementVNode("p", { class: "text-medium-emphasis" }, "不会删除 115 文件，不会取消离线下载，也不会修改订阅。", -1))
                   ]),
                   _: 1
@@ -1746,7 +1768,7 @@ const _sfc_main = {
                 }),
                 _cache[50] || (_cache[50] = _createTextVNode("手动搜索 ", -1)),
                 _createVNode(_component_v_spacer),
-                _createElementVNode("span", _hoisted_41, _toDisplayString(_unref(frontendVersion)) + " / " + _toDisplayString(runtime.plugin_version || "后端版本未知"), 1)
+                _createElementVNode("span", _hoisted_42, _toDisplayString(_unref(frontendVersion)) + " / " + _toDisplayString(runtime.plugin_version || "后端版本未知"), 1)
               ]),
               _: 1
             }),
@@ -1765,17 +1787,17 @@ const _sfc_main = {
                   ])]),
                   _: 1
                 })) : _createCommentVNode("", true),
-                _createElementVNode("div", _hoisted_42, [
-                  _createElementVNode("div", _hoisted_43, [
+                _createElementVNode("div", _hoisted_43, [
+                  _createElementVNode("div", _hoisted_44, [
                     _cache[52] || (_cache[52] = _createElementVNode("span", { class: "manual-filter-label" }, "搜索范围", -1)),
-                    _createElementVNode("div", _hoisted_44, [
+                    _createElementVNode("div", _hoisted_45, [
                       (_openBlock(), _createElementBlock(_Fragment, null, _renderList(MANUAL_SOURCE_FILTERS, (item) => {
                         return _createElementVNode("button", {
                           key: item.value,
                           type: "button",
                           class: _normalizeClass(["manual-filter-button", { active: manualSource.value === item.value }]),
                           onClick: ($event) => manualSource.value = item.value
-                        }, _toDisplayString(item.title), 11, _hoisted_45);
+                        }, _toDisplayString(item.title), 11, _hoisted_46);
                       }), 64))
                     ])
                   ]),
@@ -1783,7 +1805,7 @@ const _sfc_main = {
                     for: "tg115-manual-keyword",
                     class: "manual-input-label"
                   }, "搜索关键字（影片名 + 年份）", -1)),
-                  _createElementVNode("div", _hoisted_46, [
+                  _createElementVNode("div", _hoisted_47, [
                     _withDirectives(_createElementVNode("input", {
                       id: "tg115-manual-keyword",
                       "onUpdate:modelValue": _cache[8] || (_cache[8] = ($event) => manualKeyword.value = $event),
@@ -1801,77 +1823,77 @@ const _sfc_main = {
                       "data-testid": "manual-search-button",
                       disabled: manualSearching.value,
                       onClick: runManualSearch
-                    }, _toDisplayString(manualSearching.value ? "搜索中…" : "搜索"), 9, _hoisted_47)
+                    }, _toDisplayString(manualSearching.value ? "搜索中…" : "搜索"), 9, _hoisted_48)
                   ]),
-                  _createElementVNode("div", _hoisted_48, [
+                  _createElementVNode("div", _hoisted_49, [
                     _cache[53] || (_cache[53] = _createElementVNode("span", { class: "manual-filter-label" }, "资源", -1)),
-                    _createElementVNode("div", _hoisted_49, [
+                    _createElementVNode("div", _hoisted_50, [
                       (_openBlock(), _createElementBlock(_Fragment, null, _renderList(MANUAL_RESOURCE_FILTERS, (item) => {
                         return _createElementVNode("button", {
                           key: item.value,
                           type: "button",
                           class: _normalizeClass(["manual-filter-button", { active: manualResourceType.value === item.value }]),
                           onClick: ($event) => setManualResourceType(item.value)
-                        }, _toDisplayString(item.title), 11, _hoisted_50);
+                        }, _toDisplayString(item.title), 11, _hoisted_51);
                       }), 64))
                     ]),
-                    manualResults.value.length ? (_openBlock(), _createElementBlock("span", _hoisted_51, _toDisplayString(manualFilteredResults.value.length) + "/" + _toDisplayString(manualResults.value.length) + " 条", 1)) : _createCommentVNode("", true)
+                    manualResults.value.length ? (_openBlock(), _createElementBlock("span", _hoisted_52, _toDisplayString(manualFilteredResults.value.length) + "/" + _toDisplayString(manualResults.value.length) + " 条", 1)) : _createCommentVNode("", true)
                   ]),
-                  manualResourceType.value !== "all" ? (_openBlock(), _createElementBlock("div", _hoisted_52, [
-                    _createElementVNode("span", _hoisted_53, _toDisplayString(manualResourceType.value === "magnet" ? "画质" : "网盘"), 1),
-                    _createElementVNode("div", _hoisted_54, [
+                  manualResourceType.value !== "all" ? (_openBlock(), _createElementBlock("div", _hoisted_53, [
+                    _createElementVNode("span", _hoisted_54, _toDisplayString(manualResourceType.value === "magnet" ? "画质" : "网盘"), 1),
+                    _createElementVNode("div", _hoisted_55, [
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(manualDetailFilters.value, (item) => {
                         return _openBlock(), _createElementBlock("button", {
                           key: item.value,
                           type: "button",
                           class: _normalizeClass(["manual-filter-button", { active: manualDetailFilter.value === item.value }]),
                           onClick: ($event) => manualDetailFilter.value = item.value
-                        }, _toDisplayString(item.title), 11, _hoisted_55);
+                        }, _toDisplayString(item.title), 11, _hoisted_56);
                       }), 128))
                     ])
                   ])) : _createCommentVNode("", true),
-                  manualSourceSummary.value ? (_openBlock(), _createElementBlock("div", _hoisted_56, _toDisplayString(manualSourceSummary.value), 1)) : _createCommentVNode("", true),
+                  manualSourceSummary.value ? (_openBlock(), _createElementBlock("div", _hoisted_57, _toDisplayString(manualSourceSummary.value), 1)) : _createCommentVNode("", true),
                   manualMessage.value ? (_openBlock(), _createElementBlock("div", {
                     key: 2,
                     class: _normalizeClass(["manual-message", manualOk.value ? "success" : "error"])
                   }, _toDisplayString(manualMessage.value), 3)) : _createCommentVNode("", true),
-                  manualSearching.value ? (_openBlock(), _createElementBlock("div", _hoisted_57, "搜索中…")) : manualFilteredResults.value.length ? (_openBlock(), _createElementBlock("div", _hoisted_58, [
+                  manualSearching.value ? (_openBlock(), _createElementBlock("div", _hoisted_58, "搜索中…")) : manualFilteredResults.value.length ? (_openBlock(), _createElementBlock("div", _hoisted_59, [
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(manualFilteredResults.value, (item) => {
                       return _openBlock(), _createElementBlock("article", {
                         key: item.result_id,
                         class: "manual-result-card"
                       }, [
-                        _createElementVNode("div", _hoisted_59, [
-                          _createElementVNode("span", _hoisted_60, _toDisplayString(manualPanLabel(item.pan_type)), 1),
-                          _createElementVNode("span", _hoisted_61, _toDisplayString(manualSourceLabel(item.source)), 1),
-                          item.resolution !== "unknown" ? (_openBlock(), _createElementBlock("span", _hoisted_62, _toDisplayString(manualQualityLabel(item)), 1)) : _createCommentVNode("", true),
-                          item.has_chinese_subtitle ? (_openBlock(), _createElementBlock("span", _hoisted_63, "中文字幕")) : _createCommentVNode("", true)
+                        _createElementVNode("div", _hoisted_60, [
+                          _createElementVNode("span", _hoisted_61, _toDisplayString(manualPanLabel(item.pan_type)), 1),
+                          _createElementVNode("span", _hoisted_62, _toDisplayString(manualSourceLabel(item.source)), 1),
+                          item.resolution !== "unknown" ? (_openBlock(), _createElementBlock("span", _hoisted_63, _toDisplayString(manualQualityLabel(item)), 1)) : _createCommentVNode("", true),
+                          item.has_chinese_subtitle ? (_openBlock(), _createElementBlock("span", _hoisted_64, "中文字幕")) : _createCommentVNode("", true)
                         ]),
-                        _createElementVNode("strong", _hoisted_64, _toDisplayString(item.display_name || item.title), 1),
-                        item.meta ? (_openBlock(), _createElementBlock("div", _hoisted_65, _toDisplayString(item.meta), 1)) : _createCommentVNode("", true),
-                        _createElementVNode("div", _hoisted_66, _toDisplayString(item.text || item.title), 1),
-                        _createElementVNode("div", _hoisted_67, [
+                        _createElementVNode("strong", _hoisted_65, _toDisplayString(item.display_name || item.title), 1),
+                        item.meta ? (_openBlock(), _createElementBlock("div", _hoisted_66, _toDisplayString(item.meta), 1)) : _createCommentVNode("", true),
+                        _createElementVNode("div", _hoisted_67, _toDisplayString(item.text || item.title), 1),
+                        _createElementVNode("div", _hoisted_68, [
                           _createElementVNode("button", {
                             type: "button",
                             class: "manual-link-button",
                             onClick: _withModifiers(($event) => copyManualResult(item), ["stop"])
-                          }, "复制链接", 8, _hoisted_68),
+                          }, "复制链接", 8, _hoisted_69),
                           _createElementVNode("button", {
                             type: "button",
                             class: "manual-link-button",
                             onClick: _withModifiers(($event) => openManualResult(item), ["stop", "prevent"])
-                          }, "打开链接", 8, _hoisted_69),
+                          }, "打开链接", 8, _hoisted_70),
                           ["115", "magnet"].includes(item.pan_type) ? (_openBlock(), _createElementBlock("button", {
                             key: 0,
                             type: "button",
                             class: "manual-action-button",
                             onClick: ($event) => item.pan_type === "115" ? openManualTransferDialog(item) : openManualProcessDialog(item)
-                          }, _toDisplayString(item.pan_type === "magnet" ? "离线到115" : "转存"), 9, _hoisted_70)) : _createCommentVNode("", true)
+                          }, _toDisplayString(item.pan_type === "magnet" ? "离线到115" : "转存"), 9, _hoisted_71)) : _createCommentVNode("", true)
                         ]),
-                        manualCopyFallbackId.value === item.result_id ? (_openBlock(), _createElementBlock("div", _hoisted_71, [
-                          _createElementVNode("div", _hoisted_72, _toDisplayString(manualCopyMessage.value), 1),
-                          _createElementVNode("code", _hoisted_73, _toDisplayString(manualCopyUrl.value), 1),
-                          _createElementVNode("div", _hoisted_74, [
+                        manualCopyFallbackId.value === item.result_id ? (_openBlock(), _createElementBlock("div", _hoisted_72, [
+                          _createElementVNode("div", _hoisted_73, _toDisplayString(manualCopyMessage.value), 1),
+                          _createElementVNode("code", _hoisted_74, _toDisplayString(manualCopyUrl.value), 1),
+                          _createElementVNode("div", _hoisted_75, [
                             _createElementVNode("button", {
                               type: "button",
                               class: "manual-link-button",
@@ -1886,9 +1908,9 @@ const _sfc_main = {
                         ])) : _createCommentVNode("", true)
                       ]);
                     }), 128))
-                  ])) : manualSearched.value && !manualSearching.value ? (_openBlock(), _createElementBlock("div", _hoisted_75, _toDisplayString(manualResults.value.length ? "当前筛选条件下没有资源，可切换筛选查看" : "所有可用来源均未找到符合条件的资源"), 1)) : _createCommentVNode("", true)
+                  ])) : manualSearched.value && !manualSearching.value ? (_openBlock(), _createElementBlock("div", _hoisted_76, _toDisplayString(manualResults.value.length ? "当前筛选条件下没有资源，可切换筛选查看" : "所有可用来源均未找到符合条件的资源"), 1)) : _createCommentVNode("", true)
                 ]),
-                _createElementVNode("div", _hoisted_76, " 前端构建 " + _toDisplayString(_unref(frontendBuildId)) + " · " + _toDisplayString(_unref(frontendBuildTime)), 1)
+                _createElementVNode("div", _hoisted_77, " 前端构建 " + _toDisplayString(_unref(frontendBuildId)) + " · " + _toDisplayString(_unref(frontendBuildTime)), 1)
               ]),
               _: 1
             })
@@ -1983,52 +2005,52 @@ const _sfc_main = {
                 _createVNode(_component_v_divider),
                 _createVNode(_component_v_card_text, { class: "manual-directory-body" }, {
                   default: _withCtx(() => [
-                    manualTransferUseDefault.value ? (_openBlock(), _createElementBlock("div", _hoisted_77, [
+                    manualTransferUseDefault.value ? (_openBlock(), _createElementBlock("div", _hoisted_78, [
                       _cache[60] || (_cache[60] = _createElementVNode("div", null, "将使用插件设置中绑定的 115 默认目录。", -1)),
                       _createElementVNode("button", {
                         type: "button",
                         class: "manual-link-button",
                         onClick: chooseManualTransferDirectory
                       }, "选择其他目录")
-                    ])) : (_openBlock(), _createElementBlock("div", _hoisted_78, [
+                    ])) : (_openBlock(), _createElementBlock("div", _hoisted_79, [
                       _createElementVNode("button", {
                         type: "button",
                         class: "manual-link-button",
                         disabled: manualTransferLoading.value,
                         onClick: useManualTransferDefault
-                      }, "使用默认目录", 8, _hoisted_79),
+                      }, "使用默认目录", 8, _hoisted_80),
                       _createElementVNode("button", {
                         type: "button",
                         class: "manual-link-button",
                         disabled: manualTransferLoading.value,
                         onClick: navigateManualTransferRoot
-                      }, "根目录", 8, _hoisted_80),
-                      _createElementVNode("span", _hoisted_81, _toDisplayString(manualTransferPathText.value), 1),
+                      }, "根目录", 8, _hoisted_81),
+                      _createElementVNode("span", _hoisted_82, _toDisplayString(manualTransferPathText.value), 1),
                       manualTransferPath.value.length > 1 ? (_openBlock(), _createElementBlock("button", {
                         key: 0,
                         type: "button",
                         class: "manual-link-button",
                         disabled: manualTransferLoading.value,
                         onClick: navigateManualTransferUp
-                      }, "上一级", 8, _hoisted_82)) : _createCommentVNode("", true)
+                      }, "上一级", 8, _hoisted_83)) : _createCommentVNode("", true)
                     ])),
-                    !manualTransferUseDefault.value && manualTransferLoading.value ? (_openBlock(), _createElementBlock("div", _hoisted_83, "目录加载中…")) : !manualTransferUseDefault.value && manualTransferDirectories.value.length ? (_openBlock(), _createElementBlock("div", _hoisted_84, [
+                    !manualTransferUseDefault.value && manualTransferLoading.value ? (_openBlock(), _createElementBlock("div", _hoisted_84, "目录加载中…")) : !manualTransferUseDefault.value && manualTransferDirectories.value.length ? (_openBlock(), _createElementBlock("div", _hoisted_85, [
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(manualTransferDirectories.value, (directory) => {
                         return _openBlock(), _createElementBlock("button", {
                           key: directory.cid,
                           type: "button",
                           class: "manual-directory-item",
                           onClick: ($event) => navigateManualTransferInto(directory)
-                        }, "📁 " + _toDisplayString(directory.name), 9, _hoisted_85);
+                        }, "📁 " + _toDisplayString(directory.name), 9, _hoisted_86);
                       }), 128))
-                    ])) : !manualTransferUseDefault.value ? (_openBlock(), _createElementBlock("div", _hoisted_86, "当前目录没有子目录，可直接转存到这里")) : _createCommentVNode("", true)
+                    ])) : !manualTransferUseDefault.value ? (_openBlock(), _createElementBlock("div", _hoisted_87, "当前目录没有子目录，可直接转存到这里")) : _createCommentVNode("", true)
                   ]),
                   _: 1
                 }),
                 _createVNode(_component_v_divider),
                 _createVNode(_component_v_card_actions, { class: "px-4 py-3" }, {
                   default: _withCtx(() => [
-                    _createElementVNode("span", _hoisted_87, "目标：" + _toDisplayString(manualTransferUseDefault.value ? "绑定的默认目录" : manualTransferPathText.value), 1),
+                    _createElementVNode("span", _hoisted_88, "目标：" + _toDisplayString(manualTransferUseDefault.value ? "绑定的默认目录" : manualTransferPathText.value), 1),
                     _createVNode(_component_v_spacer),
                     _createVNode(_component_v_btn, {
                       variant: "text",
@@ -2076,6 +2098,6 @@ const _sfc_main = {
     };
   }
 };
-const Page = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-68698873"]]);
+const Page = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-6ca34089"]]);
 
 export { Page as default };

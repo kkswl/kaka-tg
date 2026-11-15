@@ -5,8 +5,8 @@ const currentImports = {};
       dynamicLoadingCss(["__federation_expose_Config-DlIH_Mlw.css"], false, './Config');
       return __federation_import('./__federation_expose_Config-Q4taWUZG.js').then(module =>Object.keys(module).every(item => exportSet.has(item)) ? () => module.default : () => module)},
 "./Page":()=>{
-      dynamicLoadingCss(["__federation_expose_Page-M7Fcgcpn.css"], false, './Page');
-      return __federation_import('./__federation_expose_Page-DPtn3s6h.js').then(module =>Object.keys(module).every(item => exportSet.has(item)) ? () => module.default : () => module)},};
+      dynamicLoadingCss(["__federation_expose_Page-C4yPT0G9.css"], false, './Page');
+      return __federation_import('./__federation_expose_Page-B6vEO1S7.js').then(module =>Object.keys(module).every(item => exportSet.has(item)) ? () => module.default : () => module)},};
       const seen = {};
       const dynamicLoadingCss = (cssFilePaths, dontAppendStylesToHead, exposeItemName) => {
         const metaUrl = import.meta.url;

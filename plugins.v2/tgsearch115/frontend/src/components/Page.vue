@@ -35,7 +35,8 @@
         <v-row>
           <v-col cols="12" md="4">
             <div class="text-caption text-medium-emphasis">TG 频道数</div>
-            <div class="text-h6">{{ channelCount }}</div>
+            <div class="text-h6">{{ channelCount ?? (runtime.tg.status === 'unavailable' ? '读取失败' : '读取中') }}</div>
+            <div v-if="runtime.tg.enabled_channels !== null" class="text-caption text-medium-emphasis">其中 {{ runtime.tg.enabled_channels }} 个频道已启用</div>
           </v-col>
           <v-col cols="12" md="4">
             <div class="text-caption text-medium-emphasis">115 登录</div>
@@ -461,8 +462,8 @@ import {
   openResourceLink,
 } from '../manualActions.js'
 
-const FRONTEND_VERSION = '4.8.34'
-const FRONTEND_BUILD_ID = typeof __TG115_BUILD_ID__ === 'string' ? __TG115_BUILD_ID__ : 'v4.8.34'
+const FRONTEND_VERSION = '4.8.35'
+const FRONTEND_BUILD_ID = typeof __TG115_BUILD_ID__ === 'string' ? __TG115_BUILD_ID__ : 'v4.8.35'
 const FRONTEND_BUILD_TIME = typeof __TG115_BUILD_TIME__ === 'string' ? __TG115_BUILD_TIME__ : 'unknown'
 
 const props = defineProps({
@@ -910,7 +911,7 @@ const runtime = reactive({
   scheduler: { running: false, last_run: '', next_run: '', scanned_count: 0, queue_size: 0 },
   recognition: { waiting: 0, active: 0, max_active: 0, last_wait_seconds: 0, retries: 0, identity_unavailable: 0, stopping: false },
   sources: {},
-  tg: { enabled: true, configured_channels: 0, enabled_channels: 0, status: 'empty' },
+  tg: { enabled: null, configured_channels: null, enabled_channels: null, status: 'unknown' },
   pansou: { enabled: false, last_request: '', last_success: '', last_error: '', result_count: 0, type_counts: {}, cache_hits: 0, deduplicated: 0, rule_passed: 0, identity_checked: 0, safe_candidates: 0 },
   juying: { enabled: false, auth_valid: false, last_error: '', last_error_status: null, retry_after: 0, cache_hit: false, result_count: 0, source_status: {}, summary: {} },
   tasks: [],
@@ -927,11 +928,16 @@ const healthLabels = computed(() => Object.entries(sourceHealth.value || {}).map
 const statusLoading = ref(false)
 const statusExpanded = ref(false)
 const statusText = computed(() => {
-  const tgState = runtime.tg?.status === 'disabled'
-    ? '已关闭'
-    : runtime.tg?.status === 'empty'
-      ? '已启用但无频道'
-      : '已启用'
+  let tgState = '状态读取中'
+  if (runtime.tg.enabled === false || runtime.tg.status === 'disabled') {
+    tgState = '已关闭'
+  } else if (runtime.tg.status === 'enabled') {
+    tgState = `已启用（${runtime.tg.enabled_channels} 个频道）`
+  } else if (runtime.tg.status === 'empty') {
+    tgState = runtime.tg.configured_channels > 0 ? '已启用但频道均已停用' : '已启用但未配置频道'
+  } else if (runtime.tg.status === 'unavailable') {
+    tgState = '状态读取失败'
+  }
   return `${config.enabled ? '运行中' : '已停用'} · TG ${tgState} · 115 ${loginOk.value ? '已登录' : '未登录'} · PanSou ${runtime.pansou.enabled ? '已启用' : '未启用'} · 聚影 ${runtime.juying.enabled ? '已启用' : '未启用'}`
 })
 const versionMismatch = computed(() => !!runtime.plugin_version && runtime.plugin_version !== FRONTEND_VERSION)
@@ -944,7 +950,7 @@ const terminalTaskCount = computed(() => runtime.tasks.filter(task => !ACTIVE_TA
 const activeTaskCount = computed(() => runtime.tasks.filter(task => ACTIVE_TASK_STATUSES.has(task.status)).length)
 let statusTimer = null
 const sourceStates = computed(() => Object.entries(runtime.sources || {}).map(([name, state]) => ({ name, ...state })))
-const channelCount = computed(() => (Array.isArray(config.tg_channels) ? config.tg_channels.length : 0))
+const channelCount = computed(() => runtime.tg.configured_channels)
 const loginOk = computed(() => {
   const c = String(config.p115_cookie || '')
   return c.length > 0 && ['UID', 'CID', 'SEID'].every((k) => c.includes(k + '='))
@@ -1045,19 +1051,27 @@ async function loadRuntimeStatus() {
   statusLoading.value = true
   try {
     const res = await props.api.get(`plugin/${PID.value}/runtime/status`)
-    const data = res && typeof res === 'object' && 'data' in res && ('success' in res || 'code' in res) ? res.data : res
+    const data = unwrapApiResponse(res)
     if (data?.success) {
       runtime.plugin_version = String(data.plugin_version || '')
       Object.assign(runtime.scheduler, data.scheduler || {})
       Object.assign(runtime.recognition, data.recognition || {})
       runtime.sources = data.sources || {}
+      if (data.tg && typeof data.tg === 'object' && !Array.isArray(data.tg)) {
+        Object.assign(runtime.tg, data.tg)
+      } else if (runtime.tg.configured_channels === null) {
+        runtime.tg.status = 'unavailable'
+      }
       Object.assign(runtime.pansou, data.pansou || {})
       Object.assign(runtime.juying, data.juying || {})
       runtime.tasks = Array.isArray(data.tasks) ? data.tasks : []
       Object.assign(timeline, data.timeline || { total: 0, active_count: 0, terminal_count: 0, items: [] })
       sourceHealth.value = data.source_health || {}
+    } else if (runtime.tg.configured_channels === null) {
+      runtime.tg.status = 'unavailable'
     }
   } catch {
+    if (runtime.tg.configured_channels === null) runtime.tg.status = 'unavailable'
     // Status refresh is non-blocking; search actions continue to work.
   } finally {
     statusLoading.value = false
