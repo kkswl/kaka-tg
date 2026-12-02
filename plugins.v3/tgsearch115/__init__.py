@@ -252,7 +252,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "5.0.3"
+    plugin_version = "5.0.4"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -343,7 +343,8 @@ class TgSearch115(_PluginBase):
         if first_v3_load:
             # Do not resume migrated automatic jobs before the administrator
             # has checked this independent V3 instance's settings.
-            self.save_data("v3_config_before_first_load", dict(config))
+            if self.get_data("v3_config_before_first_load") is None:
+                self.save_data("v3_config_before_first_load", dict(config))
             config["enabled"] = False
         # v4.8.13/v4.8.15: 移除历史版本引入的过激默认值，让新默认值（更宽松）自动生效。
         # 只移除与任一历史默认值相等的字段，保留用户有意自定义的值。
@@ -364,6 +365,10 @@ class TgSearch115(_PluginBase):
         migrated_config.update(config)
         config = migrated_config
 
+        # Keep the host lifecycle's form and Vue PluginData in agreement.
+        # Otherwise an old host enabled=True can resume jobs on next reload.
+        if self.update_config(config) is False:
+            raise RuntimeError("V3 宿主配置同步失败，已停止初始化")
         self._apply_config(config)
         stored_tasks = self.get_data(CMS_TASKS_KEY) or []
         self._cms_tasks = CmsTaskLedger(stored_tasks if isinstance(stored_tasks, list) else [])

@@ -54,6 +54,11 @@ class MetaInfo(types.SimpleNamespace):
 class BasePlugin:
     def __init__(self):
         self.data = {}
+        self.host_config = {}
+
+    def update_config(self, config):
+        self.host_config = dict(config)
+        return True
 
     def get_data(self, key):
         return self.data.get(key)
@@ -175,7 +180,7 @@ class V3CompatibilityTest(unittest.TestCase):
         })
 
     def test_v2_runtime_is_unchanged_and_versions_are_separated(self):
-        self.assertEqual("5.0.3", self.plugin.plugin_version)
+        self.assertEqual("5.0.4", self.plugin.plugin_version)
         self.assertEqual(("vue", "frontend/dist/assets"), self.plugin.get_render_mode())
         v2 = json.loads((ROOT / "package.v2.json").read_text(encoding="utf-8"))["TgSearch115"]
         self.assertEqual("4.8.35", v2["version"])
@@ -223,6 +228,10 @@ class V3CompatibilityTest(unittest.TestCase):
             self.assertEqual(old, plugin.data["v3_config_before_first_load"])
             self.assertEqual("123456", plugin.data["config"]["p115_target"])
             self.assertTrue(plugin.data["v3_initialized"])
+            self.assertFalse(plugin.host_config["enabled"])
+            with patch.object(plugin, "_start_coordinator") as start:
+                plugin.init_plugin(plugin.host_config)
+                start.assert_not_called()
             # Later explicit user enable is not silently overridden.
             with patch.object(plugin, "_start_coordinator") as start:
                 plugin.init_plugin({"enabled": True})
@@ -230,6 +239,14 @@ class V3CompatibilityTest(unittest.TestCase):
             self.assertEqual(old, plugin.data["v3_config_before_first_load"])
         finally:
             plugin.stop_service()
+        self.assertEqual([], SubscribeOper.writes)
+
+    def test_host_config_sync_failure_stops_before_starting_jobs(self):
+        with patch.object(self.plugin, "update_config", return_value=False), \
+                patch.object(self.plugin, "_start_coordinator") as start:
+            with self.assertRaisesRegex(RuntimeError, "配置同步失败"):
+                self.plugin.init_plugin({"enabled": True})
+            start.assert_not_called()
         self.assertEqual([], SubscribeOper.writes)
 
     def test_migration_is_idempotent_preserves_unknowns_and_source_namespaces(self):
@@ -335,7 +352,7 @@ class V3CompatibilityTest(unittest.TestCase):
                 response = client.get("/plugin/TgSearch115/runtime/status")
                 reconcile.assert_not_called()
             self.assertEqual(200, response.status_code)
-            self.assertEqual("5.0.3", response.json()["plugin_version"])
+            self.assertEqual("5.0.4", response.json()["plugin_version"])
             config = client.get("/plugin/TgSearch115/config/get")
             self.assertEqual(200, config.status_code)
         self.assertEqual([], SubscribeOper.writes)
