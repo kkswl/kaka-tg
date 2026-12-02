@@ -252,7 +252,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "5.0.1"
+    plugin_version = "5.0.2"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -339,6 +339,12 @@ class TgSearch115(_PluginBase):
             **(saved_config if isinstance(saved_config, dict) else {}),
             **(config if isinstance(config, dict) else {}),
         }
+        first_v3_load = not self.get_data("v3_initialized")
+        if first_v3_load:
+            # Do not resume migrated automatic jobs before the administrator
+            # has checked this independent V3 instance's settings.
+            self.save_data("v3_config_before_first_load", dict(config))
+            config["enabled"] = False
         # v4.8.13/v4.8.15: 移除历史版本引入的过激默认值，让新默认值（更宽松）自动生效。
         # 只移除与任一历史默认值相等的字段，保留用户有意自定义的值。
         _legacy_old_defaults = {
@@ -383,6 +389,9 @@ class TgSearch115(_PluginBase):
             logger.info("【TG115】插件已启用")
             self._check_deps()
             self._start_coordinator()
+        if first_v3_load:
+            self.save_data("v3_initialized", True)
+            logger.info("【TG115】V3 首次加载已保留配置并关闭自动处理，请核对设置后手动启用")
 
     def _save_diagnostics(self) -> None:
         """Persist bounded sanitized diagnostic state; failure never stops search."""

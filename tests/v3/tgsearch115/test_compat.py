@@ -175,7 +175,7 @@ class V3CompatibilityTest(unittest.TestCase):
         })
 
     def test_v2_runtime_is_unchanged_and_versions_are_separated(self):
-        self.assertEqual("5.0.1", self.plugin.plugin_version)
+        self.assertEqual("5.0.2", self.plugin.plugin_version)
         self.assertEqual(("vue", "frontend/dist/assets"), self.plugin.get_render_mode())
         v2 = json.loads((ROOT / "package.v2.json").read_text(encoding="utf-8"))["TgSearch115"]
         self.assertEqual("4.8.35", v2["version"])
@@ -210,6 +210,27 @@ class V3CompatibilityTest(unittest.TestCase):
         self.assertEqual("123456", self.plugin.data["config"]["p115_target"])
         self.assertFalse(self.plugin._enabled)
         self.assertFalse(self.plugin._periodic_enabled)
+
+    def test_first_v3_load_backs_up_settings_and_never_starts_automatic_jobs(self):
+        plugin = self.plugin_module.TgSearch115()
+        old = {"enabled": True, "pansou_enabled": False, "p115_target": "123456"}
+        plugin.data["config"] = dict(old)
+        try:
+            with patch.object(plugin, "_start_coordinator") as start:
+                plugin.init_plugin({})
+                start.assert_not_called()
+            self.assertFalse(plugin._enabled)
+            self.assertEqual(old, plugin.data["v3_config_before_first_load"])
+            self.assertEqual("123456", plugin.data["config"]["p115_target"])
+            self.assertTrue(plugin.data["v3_initialized"])
+            # Later explicit user enable is not silently overridden.
+            with patch.object(plugin, "_start_coordinator") as start:
+                plugin.init_plugin({"enabled": True})
+                start.assert_called_once()
+            self.assertEqual(old, plugin.data["v3_config_before_first_load"])
+        finally:
+            plugin.stop_service()
+        self.assertEqual([], SubscribeOper.writes)
 
     def test_migration_is_idempotent_preserves_unknowns_and_source_namespaces(self):
         migrate = self.compat.migrate_task_identity
@@ -312,7 +333,7 @@ class V3CompatibilityTest(unittest.TestCase):
         with TestClient(app) as client:
             response = client.get("/plugin/TgSearch115/runtime/status")
             self.assertEqual(200, response.status_code)
-            self.assertEqual("5.0.1", response.json()["plugin_version"])
+            self.assertEqual("5.0.2", response.json()["plugin_version"])
             config = client.get("/plugin/TgSearch115/config/get")
             self.assertEqual(200, config.status_code)
         self.assertEqual([], SubscribeOper.writes)

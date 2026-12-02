@@ -311,7 +311,7 @@ const _hoisted_87 = {
 };
 const _hoisted_88 = { class: "text-caption text-medium-emphasis" };
 const {computed,getCurrentInstance,onMounted,onUnmounted,reactive,ref,watch} = await importShared('vue');
-const FRONTEND_VERSION = "5.0.1";
+const FRONTEND_VERSION = "5.0.2";
 const MANUAL_CACHE_KEY = "TgSearch115:manual-search:v2";
 const FORCE_TIMELINE_CONFIRMATION = "强制清理诊断记录";
 const _sfc_main = {
@@ -322,8 +322,8 @@ const _sfc_main = {
   },
   emits: ["close", "back"],
   setup(__props, { emit: __emit }) {
-    const FRONTEND_BUILD_ID = "v5.0.1-v3-compat" ;
-    const FRONTEND_BUILD_TIME = "2026-12-02T07:04:10.748Z" ;
+    const FRONTEND_BUILD_ID = "v5.0.2-v3-compat" ;
+    const FRONTEND_BUILD_TIME = "2026-12-02T07:06:16.226Z" ;
     const props = __props;
     const emit = __emit;
     const instance = getCurrentInstance();
@@ -2098,6 +2098,6 @@ const _sfc_main = {
     };
   }
 };
-const Page = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-19bb074b"]]);
+const Page = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-07211385"]]);
 
 export { Page as default };
