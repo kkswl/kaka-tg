@@ -252,7 +252,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "5.0.0"
+    plugin_version = "5.0.1"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -331,10 +331,14 @@ class TgSearch115(_PluginBase):
           None 时回退到 ``get_data(CONFIG_KEY)`` 读取已保存配置。
         """
         self._stop_coordinator()
-        if config is None:
-            config = self.get_data(CONFIG_KEY) or {}
-        if not isinstance(config, dict):
-            config = {}
+        # V3's lifecycle supplies {} when no host form was saved.  The Vue
+        # settings live in PluginData; keep them on load/reload and merge
+        # explicit host overrides (e.g. disabling this test instance).
+        saved_config = self.get_data(CONFIG_KEY)
+        config = {
+            **(saved_config if isinstance(saved_config, dict) else {}),
+            **(config if isinstance(config, dict) else {}),
+        }
         # v4.8.13/v4.8.15: 移除历史版本引入的过激默认值，让新默认值（更宽松）自动生效。
         # 只移除与任一历史默认值相等的字段，保留用户有意自定义的值。
         _legacy_old_defaults = {
