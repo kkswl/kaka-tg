@@ -1,0 +1,14 @@
+{
+  "TgSearch115": {
+    "name": "拦截mp订阅",
+    "description": "TG、观影、PanSou 与聚影影视搜索；MoviePilot V3 媒体身份适配，115 分享转存与内置磁力离线，等待宿主整理确认。",
+    "labels": "订阅,Telegram,115网盘",
+    "version": "5.0.0",
+    "author": "MoviePilot User",
+    "level": 2,
+    "system_version": ">=3.0.0,<4",
+    "history": {
+      "v5.0.0": "V3 独立适配：保留 V2 v4.8.35 业务与界面，适配统一媒体身份、订阅历史、类型化事件与任务账本迁移；V2 代码保持不变。"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+[project]
+name = "moviepilot-tgsearch115"
+dynamic = ["version"]
+description = "MoviePilot V3 compatibility edition of TgSearch115"
+requires-python = ">=3.12"
+dependencies = []

@@ -4,6 +4,8 @@
     "description": "聚合 TG、观影、PanSou 与聚影资源，经 MoviePilot 规则和精确媒体身份确认后按来源顺序转存；完整磁力统一使用插件内置 115 离线，115 分享继续使用插件内置 115 转存。",
     "labels": "订阅,Telegram,115网盘",
     "version": "4.8.35",
+    "v3": false,
+    "system_version": ">=2.0.0,<3",
     "author": "MoviePilot User",
     "level": 2,
     "history": {
