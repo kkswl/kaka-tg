@@ -175,7 +175,7 @@ class V3CompatibilityTest(unittest.TestCase):
         })
 
     def test_v2_runtime_is_unchanged_and_versions_are_separated(self):
-        self.assertEqual("5.0.2", self.plugin.plugin_version)
+        self.assertEqual("5.0.3", self.plugin.plugin_version)
         self.assertEqual(("vue", "frontend/dist/assets"), self.plugin.get_render_mode())
         v2 = json.loads((ROOT / "package.v2.json").read_text(encoding="utf-8"))["TgSearch115"]
         self.assertEqual("4.8.35", v2["version"])
@@ -331,9 +331,11 @@ class V3CompatibilityTest(unittest.TestCase):
         for route in routes:
             app.add_api_route("/plugin/TgSearch115" + route["path"], route["endpoint"], methods=route["methods"])
         with TestClient(app) as client:
-            response = client.get("/plugin/TgSearch115/runtime/status")
+            with patch.object(self.plugin, "_reconcile_cms_tasks") as reconcile:
+                response = client.get("/plugin/TgSearch115/runtime/status")
+                reconcile.assert_not_called()
             self.assertEqual(200, response.status_code)
-            self.assertEqual("5.0.2", response.json()["plugin_version"])
+            self.assertEqual("5.0.3", response.json()["plugin_version"])
             config = client.get("/plugin/TgSearch115/config/get")
             self.assertEqual(200, config.status_code)
         self.assertEqual([], SubscribeOper.writes)

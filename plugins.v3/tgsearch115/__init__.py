@@ -252,7 +252,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "5.0.2"
+    plugin_version = "5.0.3"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -3568,7 +3568,8 @@ class TgSearch115(_PluginBase):
     def __runtime_status_api(self):
         """GET /runtime/status: return non-secret scheduler and CMS task state."""
         from starlette.responses import JSONResponse
-        self._reconcile_cms_tasks()
+        if self._enabled:
+            self._reconcile_cms_tasks()
         scheduler = self._coordinator.status() if self._coordinator else {
             "running": False, "last_run": "", "next_run": "",
             "scanned_count": 0, "queue_size": 0, "running_subscribe_id": None,
