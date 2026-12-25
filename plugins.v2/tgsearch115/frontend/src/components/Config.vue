@@ -162,6 +162,7 @@
             </template>
             <template v-else>
               <v-btn size="small" variant="text" prepend-icon="mdi-checkbox-multiple-marked-outline" @click="enterSelectMode">批量删除</v-btn>
+              <v-btn size="small" variant="text" prepend-icon="mdi-export" @click="openExport" :disabled="!channels.length">导出频道</v-btn>
               <v-btn color="secondary" variant="tonal" prepend-icon="mdi-import" @click="openImport">批量导入</v-btn>
             </template>
           </div>
@@ -465,6 +466,34 @@
       </v-card>
     </v-dialog>
 
+    <!-- 导出频道弹窗 -->
+    <v-dialog v-model="exportDialog" max-width="640">
+      <v-card rounded="lg">
+        <v-card-title class="d-flex align-center px-4 py-3">
+          <v-icon icon="mdi-export" class="mr-2" />导出频道（{{ channels.length }} 个）
+        </v-card-title>
+        <v-divider />
+        <v-card-text class="px-4 py-4">
+          <v-textarea
+            v-model="exportJson"
+            label="频道 JSON（与批量导入格式一致，可直接粘贴回导入）"
+            variant="outlined"
+            rows="8"
+            auto-grow
+            readonly
+            hide-details
+          />
+        </v-card-text>
+        <v-divider />
+        <v-card-actions class="px-4 py-3">
+          <v-btn variant="text" prepend-icon="mdi-download" @click="downloadExport">下载 .json</v-btn>
+          <v-spacer />
+          <v-btn variant="text" @click="exportDialog = false">关闭</v-btn>
+          <v-btn color="primary" variant="flat" prepend-icon="mdi-content-copy" @click="copyExport">复制</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <!-- 删除确认弹窗 -->
     <v-dialog v-model="deleteDialog" max-width="420">
       <v-card rounded="lg">
@@ -705,6 +734,8 @@ const newName = ref('')
 const newId = ref('')
 const importDialog = ref(false)
 const importJson = ref('')
+const exportDialog = ref(false)
+const exportJson = ref('')
 const deleteDialog = ref(false)
 const pendingDelete = ref(null)
 const channelSelectMode = ref(false)
@@ -1342,6 +1373,54 @@ function confirmDelete() {
 function openImport() {
   importJson.value = ''
   importDialog.value = true
+}
+function openExport() {
+  // 导出格式与 confirmImport 的解析完全兼容：[{ name, id, enabled }]
+  const data = channels.value.map(ch => ({
+    name: String(ch.name || ch.id || '').trim(),
+    id: String(ch.id || '').trim(),
+    enabled: ch.enabled !== false,
+  }))
+  exportJson.value = JSON.stringify(data, null, 2)
+  exportDialog.value = true
+}
+async function copyExport() {
+  const text = exportJson.value || ''
+  if (!text) return
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text)
+    } else {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    snack(`已复制 ${channels.length} 个频道到剪贴板`, 'success')
+  } catch (e) {
+    snack('复制失败，请手动选择文本复制', 'warning')
+  }
+}
+function downloadExport() {
+  const text = exportJson.value || ''
+  if (!text) return
+  try {
+    const blob = new Blob([text], { type: 'application/json;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'tg115_channels.json'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch (e) {
+    snack('下载失败，请使用复制功能', 'warning')
+  }
 }
 function confirmImport() {
   let data
