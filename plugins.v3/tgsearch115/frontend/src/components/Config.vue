@@ -360,17 +360,8 @@
             <v-col cols="12">
               <v-text-field v-model="config.juying_domain" label="聚影站点域名" placeholder="https://www.jying.top" variant="outlined" density="compact" hide-details hint="默认使用聚影官方 HTTPS 域名；不填写接口路径" persistent-hint />
             </v-col>
-            <v-col cols="12">
-              <v-text-field v-model="config.juying_app_id" label="AppID（开发者凭证）" type="password" autocomplete="off" variant="outlined" density="compact" hide-details hint="仅保存在 MoviePilot 插件配置中，不会写入测试 URL" persistent-hint />
-            </v-col>
-            <v-col cols="12">
-              <v-text-field v-model="config.juying_api_key" label="API Key（个人凭证）" type="password" autocomplete="off" variant="outlined" density="compact" hide-details hint="个人中心管理的个人 API Key；只通过后端请求头发送" persistent-hint />
-            </v-col>
-            <v-col cols="12" class="pt-0">
-              <div class="text-caption text-medium-emphasis">AppID/API Key 申请不到时，改用下方网站账号密码方式（自动登录搜索聚影站内资源）</div>
-            </v-col>
             <v-col cols="12" md="6">
-              <v-text-field v-model="config.juying_username" label="聚影用户名（网站账号）" variant="outlined" density="compact" hide-details hint="聚影网站注册的账号名或邮箱，与 AppID 二选一" persistent-hint />
+              <v-text-field v-model="config.juying_username" label="聚影用户名（网站账号）" variant="outlined" density="compact" hide-details hint="聚影网站注册的账号名或邮箱" persistent-hint />
             </v-col>
             <v-col cols="12" md="6">
               <v-text-field v-model="config.juying_password" label="聚影密码（网站账号）" type="password" autocomplete="new-password" variant="outlined" density="compact" hide-details hint="仅保存在插件配置中，登录请求只走后端" persistent-hint />
@@ -578,7 +569,7 @@ const emit = defineEmits(['save', 'close'])
 const pluginBase = computed(() => `plugin/${props.pluginId || 'TgSearch115'}`)
 
 // 配置界面显示的版本号（与 package.v3.json / plugin_version 保持一致）
-const CONFIG_VERSION = '5.3.0'
+const CONFIG_VERSION = '5.3.1'
 
 // 默认配置结构（与后端 _default_config 一致）
 const DEFAULTS = {
