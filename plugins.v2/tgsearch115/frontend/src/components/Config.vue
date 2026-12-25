@@ -43,7 +43,6 @@
             />
           </v-col>
           <v-col cols="12" md="4" class="d-flex align-center flex-wrap ga-2">
-            <v-btn size="small" color="primary" variant="flat" :loading="saving" prepend-icon="mdi-content-save" @click="saveAll">保存凭证</v-btn>
             <v-btn size="small" variant="outlined" prepend-icon="mdi-qrcode-scan" @click="openQrcode">扫码登录</v-btn>
           </v-col>
           <v-col cols="12" md="6">
@@ -384,6 +383,15 @@
       </v-window>
     </v-card>
 
+    <!-- 底部操作栏：保存全部配置并关闭（与 MoviePilot 标准插件配置一致） -->
+    <div class="tg115-footer mt-4">
+      <v-chip size="small" variant="tonal" color="primary" prepend-icon="mdi-tag-outline">v{{ CONFIG_VERSION }}</v-chip>
+      <span class="text-caption text-medium-emphasis d-none d-sm-inline">保存将应用全部配置并关闭设置界面</span>
+      <v-spacer />
+      <v-btn variant="text" color="grey" @click="emit('close')">取消</v-btn>
+      <v-btn color="primary" variant="flat" :loading="saving" min-width="128" prepend-icon="mdi-content-save" @click="saveAndClose">保存并关闭</v-btn>
+    </div>
+
     <!-- 批量导入弹窗 -->
     <v-dialog v-model="importDialog" max-width="640">
       <v-card rounded="lg">
@@ -545,6 +553,9 @@ const props = defineProps({
 const emit = defineEmits(['save', 'close'])
 
 const pluginBase = computed(() => `plugin/${props.pluginId || 'TgSearch115'}`)
+
+// 配置界面显示的版本号（与 package.v2.json / plugin_version 保持一致）
+const CONFIG_VERSION = '4.10.1'
 
 // 默认配置结构（与后端 _default_config 一致）
 const DEFAULTS = {
@@ -1126,6 +1137,12 @@ async function saveAll(showMessage = true) {
   }
 }
 
+/* 保存全部配置并关闭设置界面 */
+async function saveAndClose() {
+  const ok = await saveAll(false)
+  if (ok) emit('close')
+}
+
 /* --------------------------- 频道增删导入 --------------------------- */
 let _uid = 1000
 function addChannel() {
@@ -1267,6 +1284,19 @@ function confirmImport() {
   font-size: 0.8125rem;
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), 0.7);
+}
+.tg115-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 12px;
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
 }
 .config-section-title {
   font-size: 0.875rem;

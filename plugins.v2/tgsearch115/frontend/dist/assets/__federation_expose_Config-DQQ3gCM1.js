@@ -81,26 +81,30 @@ const _hoisted_11 = {
   key: 1,
   class: "empty-state"
 };
-const _hoisted_12 = {
+const _hoisted_12 = { class: "tg115-footer mt-4" };
+const _hoisted_13 = {
   key: 0,
   class: "d-flex justify-center mb-3"
 };
-const _hoisted_13 = ["src"];
-const _hoisted_14 = { class: "d-flex align-center justify-center" };
-const _hoisted_15 = { class: "text-body-2 text-medium-emphasis" };
-const _hoisted_16 = { class: "d-flex align-center px-2 py-1 flex-wrap" };
-const _hoisted_17 = { class: "text-caption" };
-const _hoisted_18 = {
+const _hoisted_14 = ["src"];
+const _hoisted_15 = { class: "d-flex align-center justify-center" };
+const _hoisted_16 = { class: "text-body-2 text-medium-emphasis" };
+const _hoisted_17 = { class: "d-flex align-center px-2 py-1 flex-wrap" };
+const _hoisted_18 = { class: "text-caption" };
+const _hoisted_19 = {
   key: 2,
   class: "empty-state"
 };
-const _hoisted_19 = {
+const _hoisted_20 = {
   class: "text-caption text-medium-emphasis text-truncate",
   style: {"max-width":"60%"}
 };
 
 const {computed,onMounted,reactive,ref} = await importShared('vue');
 
+const CONFIG_VERSION = '4.10.1';
+
+// 默认配置结构（与后端 _default_config 一致）
 
 const _sfc_main = {
   __name: 'Config',
@@ -117,7 +121,7 @@ const emit = __emit;
 
 const pluginBase = computed(() => `plugin/${props.pluginId || 'TgSearch115'}`);
 
-// 默认配置结构（与后端 _default_config 一致）
+// 配置界面显示的版本号（与 package.v2.json / plugin_version 保持一致）
 const DEFAULTS = {
   enabled: false,
   p115_cookie: '',
@@ -651,6 +655,12 @@ async function saveAll(showMessage = true) {
   }
 }
 
+/* 保存全部配置并关闭设置界面 */
+async function saveAndClose() {
+  const ok = await saveAll(false);
+  if (ok) emit('close');
+}
+
 /* --------------------------- 频道增删导入 --------------------------- */
 let _uid = 1000;
 function addChannel() {
@@ -822,7 +832,7 @@ return (_ctx, _cache) => {
               color: "primary",
               class: "mr-2"
             }),
-            _cache[79] || (_cache[79] = _createElementVNode("span", { class: "text-subtitle-1 font-weight-bold" }, "115 网盘登录", -1)),
+            _cache[80] || (_cache[80] = _createElementVNode("span", { class: "text-subtitle-1 font-weight-bold" }, "115 网盘登录", -1)),
             _createVNode(_component_v_switch, {
               modelValue: config.enabled,
               "onUpdate:modelValue": _cache[0] || (_cache[0] = $event => ((config.enabled) = $event)),
@@ -854,7 +864,7 @@ return (_ctx, _cache) => {
                   onClick: verifyCookie,
                   class: "ml-1"
                 }, {
-                  default: _withCtx(() => [...(_cache[77] || (_cache[77] = [
+                  default: _withCtx(() => [...(_cache[78] || (_cache[78] = [
                     _createTextVNode("验证", -1)
                   ]))]),
                   _: 1
@@ -874,7 +884,7 @@ return (_ctx, _cache) => {
                   activator: "parent",
                   location: "top"
                 }, {
-                  default: _withCtx(() => [...(_cache[78] || (_cache[78] = [
+                  default: _withCtx(() => [...(_cache[79] || (_cache[79] = [
                     _createTextVNode("关闭", -1)
                   ]))]),
                   _: 1
@@ -915,19 +925,6 @@ return (_ctx, _cache) => {
                   class: "d-flex align-center flex-wrap ga-2"
                 }, {
                   default: _withCtx(() => [
-                    _createVNode(_component_v_btn, {
-                      size: "small",
-                      color: "primary",
-                      variant: "flat",
-                      loading: saving.value,
-                      "prepend-icon": "mdi-content-save",
-                      onClick: saveAll
-                    }, {
-                      default: _withCtx(() => [...(_cache[80] || (_cache[80] = [
-                        _createTextVNode("保存凭证", -1)
-                      ]))]),
-                      _: 1
-                    }, 8, ["loading"]),
                     _createVNode(_component_v_btn, {
                       size: "small",
                       variant: "outlined",
@@ -2507,9 +2504,47 @@ return (_ctx, _cache) => {
       ]),
       _: 1
     }),
+    _createElementVNode("div", _hoisted_12, [
+      _createVNode(_component_v_chip, {
+        size: "small",
+        variant: "tonal",
+        color: "primary",
+        "prepend-icon": "mdi-tag-outline"
+      }, {
+        default: _withCtx(() => [
+          _createTextVNode("v" + _toDisplayString(CONFIG_VERSION))
+        ]),
+        _: 1
+      }),
+      _cache[135] || (_cache[135] = _createElementVNode("span", { class: "text-caption text-medium-emphasis d-none d-sm-inline" }, "保存将应用全部配置并关闭设置界面", -1)),
+      _createVNode(_component_v_spacer),
+      _createVNode(_component_v_btn, {
+        variant: "text",
+        color: "grey",
+        onClick: _cache[65] || (_cache[65] = $event => (emit('close')))
+      }, {
+        default: _withCtx(() => [...(_cache[133] || (_cache[133] = [
+          _createTextVNode("取消", -1)
+        ]))]),
+        _: 1
+      }),
+      _createVNode(_component_v_btn, {
+        color: "primary",
+        variant: "flat",
+        loading: saving.value,
+        "min-width": "128",
+        "prepend-icon": "mdi-content-save",
+        onClick: saveAndClose
+      }, {
+        default: _withCtx(() => [...(_cache[134] || (_cache[134] = [
+          _createTextVNode("保存并关闭", -1)
+        ]))]),
+        _: 1
+      }, 8, ["loading"])
+    ]),
     _createVNode(_component_v_dialog, {
       modelValue: importDialog.value,
-      "onUpdate:modelValue": _cache[67] || (_cache[67] = $event => ((importDialog).value = $event)),
+      "onUpdate:modelValue": _cache[68] || (_cache[68] = $event => ((importDialog).value = $event)),
       "max-width": "640"
     }, {
       default: _withCtx(() => [
@@ -2521,7 +2556,7 @@ return (_ctx, _cache) => {
                   icon: "mdi-import",
                   class: "mr-2"
                 }),
-                _cache[133] || (_cache[133] = _createTextVNode("批量导入频道 ", -1))
+                _cache[136] || (_cache[136] = _createTextVNode("批量导入频道 ", -1))
               ]),
               _: 1
             }),
@@ -2530,7 +2565,7 @@ return (_ctx, _cache) => {
               default: _withCtx(() => [
                 _createVNode(_component_v_textarea, {
                   modelValue: importJson.value,
-                  "onUpdate:modelValue": _cache[65] || (_cache[65] = $event => ((importJson).value = $event)),
+                  "onUpdate:modelValue": _cache[66] || (_cache[66] = $event => ((importJson).value = $event)),
                   label: "粘贴 JSON 格式的频道数据",
                   variant: "outlined",
                   rows: "8",
@@ -2548,9 +2583,9 @@ return (_ctx, _cache) => {
                 _createVNode(_component_v_spacer),
                 _createVNode(_component_v_btn, {
                   variant: "text",
-                  onClick: _cache[66] || (_cache[66] = $event => (importDialog.value = false))
+                  onClick: _cache[67] || (_cache[67] = $event => (importDialog.value = false))
                 }, {
-                  default: _withCtx(() => [...(_cache[134] || (_cache[134] = [
+                  default: _withCtx(() => [...(_cache[137] || (_cache[137] = [
                     _createTextVNode("取消", -1)
                   ]))]),
                   _: 1
@@ -2561,7 +2596,7 @@ return (_ctx, _cache) => {
                   loading: saving.value,
                   onClick: confirmImport
                 }, {
-                  default: _withCtx(() => [...(_cache[135] || (_cache[135] = [
+                  default: _withCtx(() => [...(_cache[138] || (_cache[138] = [
                     _createTextVNode("确认导入", -1)
                   ]))]),
                   _: 1
@@ -2577,7 +2612,7 @@ return (_ctx, _cache) => {
     }, 8, ["modelValue"]),
     _createVNode(_component_v_dialog, {
       modelValue: deleteDialog.value,
-      "onUpdate:modelValue": _cache[69] || (_cache[69] = $event => ((deleteDialog).value = $event)),
+      "onUpdate:modelValue": _cache[70] || (_cache[70] = $event => ((deleteDialog).value = $event)),
       "max-width": "420"
     }, {
       default: _withCtx(() => [
@@ -2590,16 +2625,16 @@ return (_ctx, _cache) => {
                   color: "error",
                   class: "mr-2"
                 }),
-                _cache[136] || (_cache[136] = _createTextVNode("确认删除 ", -1))
+                _cache[139] || (_cache[139] = _createTextVNode("确认删除 ", -1))
               ]),
               _: 1
             }),
             _createVNode(_component_v_divider),
             _createVNode(_component_v_card_text, { class: "text-body-2 pt-4" }, {
               default: _withCtx(() => [
-                _cache[137] || (_cache[137] = _createTextVNode(" 确定要永久删除频道「", -1)),
+                _cache[140] || (_cache[140] = _createTextVNode(" 确定要永久删除频道「", -1)),
                 _createElementVNode("strong", null, _toDisplayString(pendingDelete.value !== null ? channels.value[pendingDelete.value]?.name : ''), 1),
-                _cache[138] || (_cache[138] = _createTextVNode("」吗？此操作不可撤销。 ", -1))
+                _cache[141] || (_cache[141] = _createTextVNode("」吗？此操作不可撤销。 ", -1))
               ]),
               _: 1
             }),
@@ -2609,9 +2644,9 @@ return (_ctx, _cache) => {
                 _createVNode(_component_v_spacer),
                 _createVNode(_component_v_btn, {
                   variant: "text",
-                  onClick: _cache[68] || (_cache[68] = $event => (deleteDialog.value = false))
+                  onClick: _cache[69] || (_cache[69] = $event => (deleteDialog.value = false))
                 }, {
-                  default: _withCtx(() => [...(_cache[139] || (_cache[139] = [
+                  default: _withCtx(() => [...(_cache[142] || (_cache[142] = [
                     _createTextVNode("取消", -1)
                   ]))]),
                   _: 1
@@ -2621,7 +2656,7 @@ return (_ctx, _cache) => {
                   variant: "flat",
                   onClick: confirmDelete
                 }, {
-                  default: _withCtx(() => [...(_cache[140] || (_cache[140] = [
+                  default: _withCtx(() => [...(_cache[143] || (_cache[143] = [
                     _createTextVNode("确认删除", -1)
                   ]))]),
                   _: 1
@@ -2638,7 +2673,7 @@ return (_ctx, _cache) => {
     _createVNode(_component_v_dialog, {
       modelValue: qrDialog.value,
       "onUpdate:modelValue": [
-        _cache[71] || (_cache[71] = $event => ((qrDialog).value = $event)),
+        _cache[72] || (_cache[72] = $event => ((qrDialog).value = $event)),
         onQrDialogToggle
       ],
       "max-width": "420"
@@ -2652,7 +2687,7 @@ return (_ctx, _cache) => {
                   icon: "mdi-qrcode-scan",
                   class: "mr-2"
                 }),
-                _cache[141] || (_cache[141] = _createTextVNode("115 扫码登录 ", -1))
+                _cache[144] || (_cache[144] = _createTextVNode("115 扫码登录 ", -1))
               ]),
               _: 1
             }),
@@ -2662,7 +2697,7 @@ return (_ctx, _cache) => {
                 _createVNode(_component_v_select, {
                   modelValue: qrApp.value,
                   "onUpdate:modelValue": [
-                    _cache[70] || (_cache[70] = $event => ((qrApp).value = $event)),
+                    _cache[71] || (_cache[71] = $event => ((qrApp).value = $event)),
                     refreshQrcode
                   ],
                   items: qrApps,
@@ -2675,15 +2710,15 @@ return (_ctx, _cache) => {
                   class: "mb-3 text-left"
                 }, null, 8, ["modelValue"]),
                 (qrData.qrcode_url)
-                  ? (_openBlock(), _createElementBlock("div", _hoisted_12, [
+                  ? (_openBlock(), _createElementBlock("div", _hoisted_13, [
                       _createElementVNode("img", {
                         src: qrData.qrcode_url,
                         alt: "115 二维码",
                         style: {"max-width":"220px","width":"100%"}
-                      }, null, 8, _hoisted_13)
+                      }, null, 8, _hoisted_14)
                     ]))
                   : _createCommentVNode("", true),
-                _createElementVNode("div", _hoisted_14, [
+                _createElementVNode("div", _hoisted_15, [
                   (qrPolling.value)
                     ? (_openBlock(), _createBlock(_component_v_progress_circular, {
                         key: 0,
@@ -2693,7 +2728,7 @@ return (_ctx, _cache) => {
                         class: "mr-2"
                       }))
                     : _createCommentVNode("", true),
-                  _createElementVNode("span", _hoisted_15, _toDisplayString(qrMsg.value || '请使用 115 客户端扫码'), 1)
+                  _createElementVNode("span", _hoisted_16, _toDisplayString(qrMsg.value || '请使用 115 客户端扫码'), 1)
                 ])
               ]),
               _: 1
@@ -2706,7 +2741,7 @@ return (_ctx, _cache) => {
                   "prepend-icon": "mdi-refresh",
                   onClick: refreshQrcode
                 }, {
-                  default: _withCtx(() => [...(_cache[142] || (_cache[142] = [
+                  default: _withCtx(() => [...(_cache[145] || (_cache[145] = [
                     _createTextVNode("刷新二维码", -1)
                   ]))]),
                   _: 1
@@ -2716,7 +2751,7 @@ return (_ctx, _cache) => {
                   variant: "text",
                   onClick: closeQrcode
                 }, {
-                  default: _withCtx(() => [...(_cache[143] || (_cache[143] = [
+                  default: _withCtx(() => [...(_cache[146] || (_cache[146] = [
                     _createTextVNode("关闭", -1)
                   ]))]),
                   _: 1
@@ -2732,7 +2767,7 @@ return (_ctx, _cache) => {
     }, 8, ["modelValue"]),
     _createVNode(_component_v_dialog, {
       modelValue: dirBrowserOpen.value,
-      "onUpdate:modelValue": _cache[73] || (_cache[73] = $event => ((dirBrowserOpen).value = $event)),
+      "onUpdate:modelValue": _cache[74] || (_cache[74] = $event => ((dirBrowserOpen).value = $event)),
       "max-width": "560"
     }, {
       default: _withCtx(() => [
@@ -2744,7 +2779,7 @@ return (_ctx, _cache) => {
                   icon: "mdi-folder-open",
                   class: "mr-2"
                 }),
-                _cache[144] || (_cache[144] = _createTextVNode("选择 115 目录 ", -1))
+                _cache[147] || (_cache[147] = _createTextVNode("选择 115 目录 ", -1))
               ]),
               _: 1
             }),
@@ -2754,14 +2789,14 @@ return (_ctx, _cache) => {
               style: {"max-height":"55vh","overflow-y":"auto"}
             }, {
               default: _withCtx(() => [
-                _createElementVNode("div", _hoisted_16, [
+                _createElementVNode("div", _hoisted_17, [
                   _createVNode(_component_v_btn, {
                     variant: "text",
                     size: "small",
                     "prepend-icon": "mdi-home",
                     onClick: navigateRoot
                   }, {
-                    default: _withCtx(() => [...(_cache[145] || (_cache[145] = [
+                    default: _withCtx(() => [...(_cache[148] || (_cache[148] = [
                       _createTextVNode("根目录", -1)
                     ]))]),
                     _: 1
@@ -2772,12 +2807,12 @@ return (_ctx, _cache) => {
                         size: "small",
                         class: "mx-1"
                       }, {
-                        default: _withCtx(() => [...(_cache[146] || (_cache[146] = [
+                        default: _withCtx(() => [...(_cache[149] || (_cache[149] = [
                           _createTextVNode("mdi-chevron-right", -1)
                         ]))]),
                         _: 1
                       }),
-                      _createElementVNode("span", _hoisted_17, _toDisplayString(p.name), 1)
+                      _createElementVNode("span", _hoisted_18, _toDisplayString(p.name), 1)
                     ], 64))
                   }), 128)),
                   _createVNode(_component_v_spacer),
@@ -2789,7 +2824,7 @@ return (_ctx, _cache) => {
                         "prepend-icon": "mdi-arrow-left",
                         onClick: navigateUp
                       }, {
-                        default: _withCtx(() => [...(_cache[147] || (_cache[147] = [
+                        default: _withCtx(() => [...(_cache[150] || (_cache[150] = [
                           _createTextVNode("上一级", -1)
                         ]))]),
                         _: 1
@@ -2828,7 +2863,7 @@ return (_ctx, _cache) => {
                                 color: "primary",
                                 onClick: _withModifiers($event => (selectDir(d.cid, dirBrowserPathStr.value + '/' + d.name)), ["stop"])
                               }, {
-                                default: _withCtx(() => [...(_cache[148] || (_cache[148] = [
+                                default: _withCtx(() => [...(_cache[151] || (_cache[151] = [
                                   _createTextVNode("选择", -1)
                                 ]))]),
                                 _: 1
@@ -2849,7 +2884,7 @@ return (_ctx, _cache) => {
                       _: 1
                     })),
                 (!dirBrowserLoading.value && !dirBrowserDirs.value.length)
-                  ? (_openBlock(), _createElementBlock("div", _hoisted_18, "无子目录"))
+                  ? (_openBlock(), _createElementBlock("div", _hoisted_19, "无子目录"))
                   : _createCommentVNode("", true)
               ]),
               _: 1
@@ -2857,13 +2892,13 @@ return (_ctx, _cache) => {
             _createVNode(_component_v_divider),
             _createVNode(_component_v_card_actions, { class: "px-4 py-3" }, {
               default: _withCtx(() => [
-                _createElementVNode("span", _hoisted_19, "当前: " + _toDisplayString(dirBrowserPathStr.value || '/'), 1),
+                _createElementVNode("span", _hoisted_20, "当前: " + _toDisplayString(dirBrowserPathStr.value || '/'), 1),
                 _createVNode(_component_v_spacer),
                 _createVNode(_component_v_btn, {
                   variant: "text",
-                  onClick: _cache[72] || (_cache[72] = $event => (dirBrowserOpen.value = false))
+                  onClick: _cache[73] || (_cache[73] = $event => (dirBrowserOpen.value = false))
                 }, {
-                  default: _withCtx(() => [...(_cache[149] || (_cache[149] = [
+                  default: _withCtx(() => [...(_cache[152] || (_cache[152] = [
                     _createTextVNode("取消", -1)
                   ]))]),
                   _: 1
@@ -2873,7 +2908,7 @@ return (_ctx, _cache) => {
                   variant: "flat",
                   onClick: selectCurrent
                 }, {
-                  default: _withCtx(() => [...(_cache[150] || (_cache[150] = [
+                  default: _withCtx(() => [...(_cache[153] || (_cache[153] = [
                     _createTextVNode("确认", -1)
                   ]))]),
                   _: 1
@@ -2889,7 +2924,7 @@ return (_ctx, _cache) => {
     }, 8, ["modelValue"]),
     _createVNode(_component_v_dialog, {
       modelValue: batchDeleteDialog.value,
-      "onUpdate:modelValue": _cache[75] || (_cache[75] = $event => ((batchDeleteDialog).value = $event)),
+      "onUpdate:modelValue": _cache[76] || (_cache[76] = $event => ((batchDeleteDialog).value = $event)),
       "max-width": "420"
     }, {
       default: _withCtx(() => [
@@ -2902,16 +2937,16 @@ return (_ctx, _cache) => {
                   color: "error",
                   class: "mr-2"
                 }),
-                _cache[151] || (_cache[151] = _createTextVNode("确认批量删除 ", -1))
+                _cache[154] || (_cache[154] = _createTextVNode("确认批量删除 ", -1))
               ]),
               _: 1
             }),
             _createVNode(_component_v_divider),
             _createVNode(_component_v_card_text, { class: "text-body-2 pt-4" }, {
               default: _withCtx(() => [
-                _cache[152] || (_cache[152] = _createTextVNode(" 确定要删除选中的 ", -1)),
+                _cache[155] || (_cache[155] = _createTextVNode(" 确定要删除选中的 ", -1)),
                 _createElementVNode("strong", null, _toDisplayString(selectedChannels.value.length), 1),
-                _cache[153] || (_cache[153] = _createTextVNode(" 个频道吗？此操作不可撤销。 ", -1))
+                _cache[156] || (_cache[156] = _createTextVNode(" 个频道吗？此操作不可撤销。 ", -1))
               ]),
               _: 1
             }),
@@ -2921,9 +2956,9 @@ return (_ctx, _cache) => {
                 _createVNode(_component_v_spacer),
                 _createVNode(_component_v_btn, {
                   variant: "text",
-                  onClick: _cache[74] || (_cache[74] = $event => (batchDeleteDialog.value = false))
+                  onClick: _cache[75] || (_cache[75] = $event => (batchDeleteDialog.value = false))
                 }, {
-                  default: _withCtx(() => [...(_cache[154] || (_cache[154] = [
+                  default: _withCtx(() => [...(_cache[157] || (_cache[157] = [
                     _createTextVNode("取消", -1)
                   ]))]),
                   _: 1
@@ -2933,7 +2968,7 @@ return (_ctx, _cache) => {
                   variant: "flat",
                   onClick: confirmBatchDelete
                 }, {
-                  default: _withCtx(() => [...(_cache[155] || (_cache[155] = [
+                  default: _withCtx(() => [...(_cache[158] || (_cache[158] = [
                     _createTextVNode("确认删除", -1)
                   ]))]),
                   _: 1
@@ -2949,7 +2984,7 @@ return (_ctx, _cache) => {
     }, 8, ["modelValue"]),
     _createVNode(_component_v_snackbar, {
       modelValue: snackModel.value,
-      "onUpdate:modelValue": _cache[76] || (_cache[76] = $event => ((snackModel).value = $event)),
+      "onUpdate:modelValue": _cache[77] || (_cache[77] = $event => ((snackModel).value = $event)),
       color: snackColor.value,
       location: "top right",
       timeout: "2500"
@@ -2964,6 +2999,6 @@ return (_ctx, _cache) => {
 }
 
 };
-const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-dde7347c"]]);
+const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-6653640c"]]);
 
 export { Config as default };

@@ -323,7 +323,7 @@ const _sfc_main = {
   emits: ["close", "back"],
   setup(__props, { emit: __emit }) {
     const FRONTEND_BUILD_ID = "v4.8.35-tg-runtime-status" ;
-    const FRONTEND_BUILD_TIME = "2026-12-25T06:04:50.942Z" ;
+    const FRONTEND_BUILD_TIME = "2026-12-25T06:13:23.181Z" ;
     const props = __props;
     const emit = __emit;
     const instance = getCurrentInstance();
