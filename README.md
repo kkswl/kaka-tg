@@ -55,6 +55,72 @@ MoviePilot 影视资源聚合搜索插件：同时搜索 **Telegram 频道 / 观
 - 搜索等待时间默认 60 秒（需大于服务端 `ASYNC_RESPONSE_TIMEOUT`）
 - **只返回很少结果时**：检查 PanSou 服务端的站源/频道配置与缓存
 
+#### PanSou 部署配置参考（实测可用）
+
+```yaml
+services:
+  pansou:
+    image: ghcr.io/fish2018/pansou-web:latest
+    container_name: pansou-app
+    labels:
+      - "autoheal=true"
+    ports:
+      - "8888:80"
+    environment:
+      # 基础配置
+      - DOMAIN=localhost
+      - PANSOU_PORT=8888
+      - PANSOU_HOST=0.0.0.0
+      # 数据目录配置
+      - CACHE_PATH=/app/data/cache
+      - LOG_PATH=/app/data/logs
+      # 代理配置
+      - PROXY=socks5://192.168.1.15:20170
+      # 超时设置：30 秒一次性返回完整结果（不是 300）
+      # PanSou 会等所有插件跑完就立即返回，30 秒只是上限，跑完会提前返回
+      # 千万不要设 300，会让请求挂在 Nginx 那里导致 504
+      - ASYNC_RESPONSE_TIMEOUT=30
+      # 插件配置（注意：不能写 export，否则变量不生效）
+      - ENABLED_PLUGINS=hunhepan,jikepan,panwiki,pansearch,panta,qupansou,hdr4k,pan666,susu,thepiratebay,wanou,xuexizhinan,panyq,zhizhen,labi,muou,ouge,shandian,duoduo,huban,cyg,erxiao,miaoso,fox4k,pianku,clmao,wuji,cldi,xiaozhang,libvio,leijing,xb6v,xys,ddys,hdmoli,yuhuage,u3c3,javdb,clxiong,jutoushe,sdso,xiaoji,xdyh,haisou,bixin,djgou,nyaa,xinjuc,aikanzy,qupanshe,xdpan,discourse,yunsou,qqpd,ahhhhfs,nsgame,gying,quark4k,quarksoo,sousou,ash,weibo,feikuai,kkmao,alupan,ypfxw,mikuclub,daishudj,dyyj,meitizy,jsnoteclub,mizixing,lou1,yiove,zxzj,qingying,kkv,yulinshufa,duanjuw,jupansou,lingjisp,quarktv,dyyjpro,gaoqing888,panlian,panzun,qiwei,melost,yunso
+      # Telegram 频道配置（注意：不能写 export，否则变量不生效）
+      - CHANNELS=
+      # 健康检查配置
+      - HEALTH_CHECK_INTERVAL=30
+      - HEALTH_CHECK_TIMEOUT=10
+      - HEALTH_CHECK_RETRIES=3
+    volumes:
+      - ./data:/app/data
+      - ./overrides/start.sh:/app/start.sh:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+  autoheal:
+    image: willfarrell/autoheal:latest
+    container_name: pansou-autoheal
+    restart: always
+    environment:
+      - AUTOHEAL_CONTAINER_LABEL=autoheal
+      - AUTOHEAL_INTERVAL=30
+      - AUTOHEAL_START_PERIOD=60
+      - AUTOHEAL_DEFAULT_STOP_TIMEOUT=10
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+```
+
+**部署要点：**
+
+| 配置 | 说明 |
+|---|---|
+| `ASYNC_RESPONSE_TIMEOUT=30` | 插件「PanSou 搜索等待时间」需大于此值（默认 60 秒即可）；**切勿设 300**，会挂在网关导致 504 |
+| `CHANNELS=`（留空） | 不聚合 TG 频道，资源全部来自网盘插件；磁力/115 类资源会因此偏少 |
+| `PROXY` | 服务端出网代理，按实际环境填写，不需要可删掉整行 |
+| 资源类型分布 | 该配置下聚合结果以**夸克/百度/阿里/UC**网盘为主，**115 与磁力通常较少甚至为 0** |
+
+> **为什么订阅时 PanSou 显示 0 条？** 订阅自动搜索只召回 **115 网盘 + 磁力** 两种类型（插件只能把这两种自动转存/离线进 115，夸克/百度等链接无法自动处理）。若影片在盘搜聚合源里没有 115/磁力资源，就会显示 0 条——这是过滤行为，不是故障。手动搜索不限制类型，可看到全部网盘结果。
+
 ### 5️⃣ 聚影
 
 - 填写聚影网站（jying.top）的**用户名 + 密码**（就是网页登录那套，无需开发者凭证）

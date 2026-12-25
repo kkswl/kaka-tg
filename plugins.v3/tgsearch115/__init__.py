@@ -252,7 +252,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "5.4.5"
+    plugin_version = "5.4.6"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -1948,18 +1948,6 @@ class TgSearch115(_PluginBase):
             source_calls.append(("tg", lambda: self._scraper.search(keyword), self._scraper))
         elif source_report:
             source_report.mark("tg", "disabled" if not self._tg_search_enabled else "empty")
-        if self._site_scraper:
-            # TV sources are commonly indexed by season premiere year, series
-            # year, or no year at all. Each pass has an independent cache key.
-            # Movies retain their single strict subscription-year query.
-            query_years = site_years if site_years is not None else [year]
-            site_keyword = site_title_keyword(keyword) or keyword
-            for query_year in query_years:
-                source_calls.append((
-                    "site", lambda query_year=query_year: self._site_scraper.search(
-                        site_keyword, year=query_year, target_season=target_season
-                    )[0], self._site_scraper, query_year,
-                ))
         if self._pansou_client:
             source_calls.append((
                 "pansou", lambda: self._pansou_client.search(
@@ -1969,12 +1957,27 @@ class TgSearch115(_PluginBase):
                 ), self._pansou_client, year,
             ))
         if self._juying_api:
+            # 聚影内部有 32 秒硬预算必返回；串行预算下若排在慢来源（观影多 pass
+            # 查询）之后会被饿死（订阅聚合源 0 条的历史主因），因此固定在观影之前。
             source_calls.append((
                 "juying", lambda: self._juying_api.search(
                     keyword, year=year, media_type=media_type
                 ),
                 self._juying_api, year,
             ))
+        if self._site_scraper:
+            # TV sources are commonly indexed by season premiere year, series
+            # year, or no year at all. Each pass has an independent cache key.
+            # Movies retain their single strict subscription-year query.
+            # 观影多 pass 查询最慢，垫底执行；PanSou/聚影两个聚合源先拿预算。
+            query_years = site_years if site_years is not None else [year]
+            site_keyword = site_title_keyword(keyword) or keyword
+            for query_year in query_years:
+                source_calls.append((
+                    "site", lambda query_year=query_year: self._site_scraper.search(
+                        site_keyword, year=query_year, target_season=target_season
+                    )[0], self._site_scraper, query_year,
+                ))
 
         # Retain the historical tuple shape for TG while allowing site passes
         # to carry their real query year into cache and dry-run diagnostics.
