@@ -249,7 +249,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "4.12.3"
+    plugin_version = "4.12.4"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -483,9 +483,15 @@ class TgSearch115(_PluginBase):
         self._source_request_timeout_seconds = min(
             600.0, max(5.0, self._pansou_timeout + 15.0)
         )
-        self._auto_search_budget_seconds = min(
-            600.0, max(15.0, self._pansou_timeout + 30.0)
-        )
+        # 订阅搜索整轮预算：用户显式配置（>0）优先，否则自动（PanSou 等待 + 90 秒余量）。
+        # 来源串行共享预算（TG/聚影/观影/PanSou），来源多或站点慢时可调大到 180-300。
+        configured_budget = self._safe_float(config.get("auto_search_budget_seconds"), 0.0)
+        if configured_budget > 0:
+            self._auto_search_budget_seconds = min(1800.0, max(15.0, configured_budget))
+        else:
+            self._auto_search_budget_seconds = min(
+                900.0, max(15.0, self._pansou_timeout + 90.0)
+            )
         self._pansou_refresh = self._to_bool(config.get("pansou_refresh"), False)
         self._pansou_max_results = min(100, max(1, self._safe_int(config.get("pansou_max_results"), 100)))
         self._pansou_cloud_types = self._parse_string_list(config.get("pansou_cloud_types"), ["115", "magnet"])
@@ -4482,7 +4488,7 @@ class TgSearch115(_PluginBase):
             "source_item_delay_min": 5,
             "source_item_delay_max": 10,
             "source_request_timeout_seconds": 75,
-            "auto_search_budget_seconds": 90,
+            "auto_search_budget_seconds": 0,  # 0=自动（PanSou 等待+90 秒）；可设 180-300
             "search_cache_hours": 2,
             "source_failure_threshold": 5,
             "source_cooldown_minutes": 5,

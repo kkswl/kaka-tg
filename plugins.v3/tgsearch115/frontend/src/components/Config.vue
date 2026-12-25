@@ -339,6 +339,9 @@
             <v-col cols="12" md="4">
               <v-text-field v-model="config.pansou_proxy" label="PanSou 专用代理（可选）" placeholder="留空直连；填 mp 使用全局代理" variant="outlined" density="compact" hide-details />
             </v-col>
+            <v-col cols="12" md="4">
+              <v-text-field v-model.number="config.auto_search_budget_seconds" label="订阅搜索总预算（秒）" type="number" min="0" max="1800" variant="outlined" density="compact" hint="0=自动（PanSou 等待+90 秒）。订阅来源串行共享此预算，来源多或站点慢时建议设 180-300" persistent-hint />
+            </v-col>
             <v-col cols="12">
               <v-text-field v-model="config.pansou_token" label="PanSou JWT Token（可选）" :type="showSecrets ? 'text' : 'password'" variant="outlined" density="compact" hide-details hint="仅在 PanSou 开启认证时填写；不会写入日志" persistent-hint />
             </v-col>
@@ -597,7 +600,7 @@ const emit = defineEmits(['save', 'close'])
 const pluginBase = computed(() => `plugin/${props.pluginId || 'TgSearch115'}`)
 
 // 配置界面显示的版本号（与 package.v3.json / plugin_version 保持一致）
-const CONFIG_VERSION = '5.4.3'
+const CONFIG_VERSION = '5.4.4'
 
 // 默认配置结构（与后端 _default_config 一致）
 const DEFAULTS = {
@@ -657,6 +660,7 @@ const DEFAULTS = {
   pansou_token: '',
   pansou_proxy: '',
   pansou_timeout: 60,
+  auto_search_budget_seconds: 0,
   pansou_refresh: false,
   pansou_cloud_types: ['115', 'magnet'],
   pansou_max_results: 100,

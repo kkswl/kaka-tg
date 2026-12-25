@@ -29,7 +29,7 @@ class ConfigDefaultsTest(unittest.TestCase):
         self.assertEqual(2, defaults["period_hours"])
         self.assertEqual(10, defaults["jitter_minutes"])
         self.assertEqual(75, defaults["source_request_timeout_seconds"])
-        self.assertEqual(90, defaults["auto_search_budget_seconds"])
+        self.assertEqual(0, defaults["auto_search_budget_seconds"])
         self.assertEqual(2, defaults["tg_concurrency"])
         self.assertNotIn("cms_url", defaults)
         self.assertNotIn("cms_token", defaults)
@@ -64,9 +64,10 @@ class ConfigDefaultsTest(unittest.TestCase):
         source = PLUGIN_PATH.read_text(encoding="utf-8")
         apply = source[source.index("def _apply_config"):source.index("def get_state")]
         self.assertIn("self._pansou_timeout + 15.0", apply)
-        self.assertIn("self._pansou_timeout + 30.0", apply)
+        self.assertIn("self._pansou_timeout + 90.0", apply)
         self.assertNotIn('config.get("source_request_timeout_seconds")', apply)
-        self.assertNotIn('config.get("auto_search_budget_seconds")', apply)
+        # 订阅预算支持显式配置（>0 优先），0/未配置回退自动公式
+        self.assertIn('config.get("auto_search_budget_seconds")', apply)
 
     def test_startup_persists_a_merged_config_for_legacy_users(self):
         source = PLUGIN_PATH.read_text(encoding="utf-8")
