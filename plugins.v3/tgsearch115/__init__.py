@@ -252,7 +252,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "5.3.2"
+    plugin_version = "5.4.0"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -656,6 +656,14 @@ class TgSearch115(_PluginBase):
                 "auth": "bear",
                 "summary": "立即执行聚影签到",
                 "description": "手动触发普通/幸运签到（受对应开关控制），返回签到结果",
+            },
+            {
+                "path": "/auth_status",
+                "endpoint": self.__auth_status_api,
+                "methods": ["GET"],
+                "auth": "bear",
+                "summary": "获取观影/聚影登录状态",
+                "description": "返回两个来源的登录方式、账号、最近登录时间与有效期",
             },
             {
                 "path": "/check_channel",
@@ -4406,11 +4414,11 @@ class TgSearch115(_PluginBase):
                 app_auth=auth, proxy=proxy, site_base=dom,
                 username=user, password=pwd,
             )
-            ok, msg = scraper.check()
+            ok, msg = scraper.check_quick()
             return JSONResponse({"success": ok, "message": msg})
         if not self._site_scraper:
             return JSONResponse({"success": False, "message": "观影未启用或未配置账号密码/app_auth"})
-        ok, msg = self._site_scraper.check()
+        ok, msg = self._site_scraper.check_quick()
         return JSONResponse({"success": ok, "message": msg})
 
     def __check_juying_api(self, payload: dict = Body(default=None)):  # noqa: B008
@@ -4428,14 +4436,27 @@ class TgSearch115(_PluginBase):
                 username=user, password=pwd,
             )
             try:
-                ok, msg = api.check()
+                ok, msg = api.check_quick()
                 return JSONResponse({"success": ok, "message": msg})
             finally:
                 api.close()
         if not self._juying_api:
             return JSONResponse({"success": False, "message": "聚影未启用或未配置凭证（开发者 AppID/API Key 或账号密码）"})
-        ok, msg = self._juying_api.check()
+        ok, msg = self._juying_api.check_quick()
         return JSONResponse({"success": ok, "message": msg})
+
+    def __auth_status_api(self):
+        """GET /auth_status：观影与聚影的登录状态卡数据。"""
+        from starlette.responses import JSONResponse
+        site = {"enabled": bool(self._site_enabled), "mode": "", "username": "",
+                "logged_in": None, "last_login_at": 0.0, "expires_days": None}
+        if self._site_scraper:
+            site.update(self._site_scraper.status_info())
+        juying = {"enabled": bool(self._juying_enabled), "mode": "", "username": "",
+                  "logged_in": None, "last_login_at": 0.0, "expires_days": None}
+        if self._juying_api:
+            juying.update(self._juying_api.status_info())
+        return JSONResponse({"site": site, "juying": juying})
 
     def __check_pansou_api(self, base_url: str = ""):
         """GET /check_pansou: read-only connectivity check without resource actions."""

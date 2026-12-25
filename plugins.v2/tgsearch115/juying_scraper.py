@@ -190,6 +190,40 @@ class JuyingApi:
         self._capture_diagnostics(data)
         return True, "连通正常，开发者鉴权有效"
 
+    def check_quick(self) -> tuple[bool, str]:
+        """轻量连通检查：只验证登录并返回延迟（不做完整搜索取资源流程）。"""
+        t0 = time.monotonic()
+        if not self.is_ready():
+            return False, "未配置网站账号密码（需域名）"
+        if self.use_web_auth:
+            ok = self._web_login(force=True)
+            cost_ms = int((time.monotonic() - t0) * 1000)
+            if ok:
+                return True, f"登录成功，延迟 {cost_ms} ms"
+            return False, f"{self.last_error or '登录失败'}（{cost_ms} ms）"
+        # 开发者凭证模式：走原有完整 check
+        return self.check()
+
+    def status_info(self) -> dict[str, object]:
+        """登录状态卡数据（前端 /auth_status 用）。"""
+        if self.use_web_auth:
+            return {
+                "mode": "账号密码",
+                "username": self.username,
+                "logged_in": bool(self._web_token) and not self._web_login_failed,
+                "last_login_at": self._web_login_at,
+                "expires_days": None,  # 站点未下发有效期；token 失效自动重登
+            }
+        if self.app_id and self.api_key:
+            return {
+                "mode": "开发者凭证",
+                "username": self.app_id,
+                "logged_in": None,  # 无会话态概念
+                "last_login_at": 0.0,
+                "expires_days": None,
+            }
+        return {"mode": "", "username": "", "logged_in": None, "last_login_at": 0.0, "expires_days": None}
+
     def close(self) -> None:
         if self._http is not None:
             try:

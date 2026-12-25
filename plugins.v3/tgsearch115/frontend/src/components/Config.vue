@@ -273,6 +273,21 @@
             <v-col cols="12" md="6" class="d-flex align-center">
               <v-btn size="small" variant="outlined" prepend-icon="mdi-connection" :loading="siteChecking" @click="checkSite">测试连通</v-btn>
             </v-col>
+            <v-col cols="12">
+              <div class="auth-status-card">
+                <div class="d-flex align-center mb-1">
+                  <v-icon size="16" class="mr-2" :color="statusCardColor(siteStatus)">mdi-shield-account-outline</v-icon>
+                  <span class="text-subtitle-2">登录状态</span>
+                  <v-spacer />
+                  <v-btn size="x-small" variant="text" icon="mdi-refresh" :loading="authStatusLoading" @click="loadAuthStatus" />
+                </div>
+                <div class="text-caption text-medium-emphasis">
+                  <div v-for="line in statusLines(siteStatus)" :key="line.k" :class="line.ok ? 'text-success' : (line.bad ? 'text-error' : '')">
+                    {{ line.k }}：{{ line.v }}
+                  </div>
+                </div>
+              </div>
+            </v-col>
 
 
             <v-col cols="6" md="4">
@@ -343,8 +358,6 @@
 
         <!-- ============ Tab：聚影 ============ -->
         <v-window-item value="juying" class="pa-4">
-          <div class="section-label mb-2">聚影开发者 API</div>
-          <div class="text-caption text-medium-emphasis mb-3">官方只读开发者 API：模糊召回聚影站内资源，再由 MoviePilot 严格确认媒体身份。凭据仅由插件后端通过请求头发送</div>
           <v-row>
             <v-col cols="12" md="6" class="d-flex align-center">
               <div class="mr-2">
@@ -356,6 +369,21 @@
             </v-col>
             <v-col cols="12" md="6" class="d-flex align-center">
               <v-btn size="small" variant="outlined" prepend-icon="mdi-connection" :loading="juyingChecking" @click="checkJuying">测试连通</v-btn>
+            </v-col>
+            <v-col cols="12">
+              <div class="auth-status-card">
+                <div class="d-flex align-center mb-1">
+                  <v-icon size="16" class="mr-2" :color="statusCardColor(juyingStatus)">mdi-shield-account-outline</v-icon>
+                  <span class="text-subtitle-2">登录状态</span>
+                  <v-spacer />
+                  <v-btn size="x-small" variant="text" icon="mdi-refresh" :loading="authStatusLoading" @click="loadAuthStatus" />
+                </div>
+                <div class="text-caption text-medium-emphasis">
+                  <div v-for="line in statusLines(juyingStatus)" :key="line.k" :class="line.ok ? 'text-success' : (line.bad ? 'text-error' : '')">
+                    {{ line.k }}：{{ line.v }}
+                  </div>
+                </div>
+              </div>
             </v-col>
             <v-col cols="12">
               <v-text-field v-model="config.juying_domain" label="聚影站点域名" placeholder="https://www.jying.top" variant="outlined" density="compact" hide-details hint="默认使用聚影官方 HTTPS 域名；不填写接口路径" persistent-hint />
@@ -569,7 +597,7 @@ const emit = defineEmits(['save', 'close'])
 const pluginBase = computed(() => `plugin/${props.pluginId || 'TgSearch115'}`)
 
 // 配置界面显示的版本号（与 package.v3.json / plugin_version 保持一致）
-const CONFIG_VERSION = '5.3.2'
+const CONFIG_VERSION = '5.4.0'
 
 // 默认配置结构（与后端 _default_config 一致）
 const DEFAULTS = {
@@ -827,6 +855,7 @@ function applyConfig(cfg) {
 
 onMounted(async () => {
   await loadConfig()
+  loadAuthStatus()
   // 每天只验证一次 Cookie（防止频繁验证触发 115 风控）
   if (loginOk.value) {
     try {
@@ -987,6 +1016,46 @@ function copyLink(r) {
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text)
   snack('已复制链接' + (r.receive_code ? '与提取码' : ''))
 }
+/* ---------------- 登录状态卡（观影/聚影，PanSou 风格） ---------------- */
+const siteStatus = ref(null)
+const juyingStatus = ref(null)
+const authStatusLoading = ref(false)
+
+async function loadAuthStatus() {
+  authStatusLoading.value = true
+  const res = await apiGet('/auth_status').catch(() => null)
+  authStatusLoading.value = false
+  if (res && res.site) siteStatus.value = res.site
+  if (res && res.juying) juyingStatus.value = res.juying
+}
+
+function fmtLoginTime(ts) {
+  if (!ts) return '尚未登录'
+  try {
+    return new Date(ts * 1000).toLocaleString('zh-CN', { hour12: false })
+  } catch {
+    return '—'
+  }
+}
+
+function statusLines(s) {
+  if (!s || !s.mode) return [{ k: '状态', v: '未配置' }]
+  const lines = [{ k: '方式', v: s.mode }]
+  if (s.logged_in === true) lines.push({ k: '状态', v: '已登录', ok: true })
+  else if (s.logged_in === false) lines.push({ k: '状态', v: '未登录（保存配置或点测试连通后登录）', bad: true })
+  if (s.username) lines.push({ k: '用户名', v: s.username })
+  lines.push({ k: '登录时间', v: fmtLoginTime(s.last_login_at) })
+  lines.push({ k: '有效期', v: s.expires_days ? `约 ${s.expires_days} 天（掉线自动重登）` : '长期有效（掉线自动重登）' })
+  return lines
+}
+
+function statusCardColor(s) {
+  if (!s || !s.mode) return 'grey'
+  if (s.logged_in === true) return 'success'
+  if (s.logged_in === false) return 'error'
+  return 'primary'
+}
+
 async function checkSite() {
   const user = (config.site_username || '').trim()
   const pwd = (config.site_password || '').trim()
@@ -1006,6 +1075,7 @@ async function checkSite() {
   })
   siteChecking.value = false
   snack((res && res.message) || '检查失败', (res && res.success) ? 'success' : 'error')
+  if (res && res.success) loadAuthStatus()
 }
 async function check115Offline() {
   if (!(config.p115_cookie || '').trim()) {
@@ -1037,6 +1107,7 @@ async function checkJuying() {
   })
   juyingChecking.value = false
   snack((res && res.message) || '检查失败', (res && res.success) ? 'success' : 'error')
+  if (res && res.success) loadAuthStatus()
 }
 async function checkinNow() {
   if (!(config.juying_checkin_enabled || config.juying_luck_enabled)) {
@@ -1312,6 +1383,15 @@ function confirmImport() {
   font-size: 0.8125rem;
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), 0.7);
+}
+.auth-status-card {
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.14);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background-color: rgba(var(--v-theme-on-surface), 0.03);
+}
+.auth-status-card .text-caption > div + div {
+  margin-top: 2px;
 }
 .tg115-footer {
   position: sticky;

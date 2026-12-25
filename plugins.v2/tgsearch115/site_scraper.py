@@ -127,6 +127,7 @@ class FilejinScraper:
         self.password = str(password or "").strip()
         self._login_ok = False       # 账号密码登录是否成功（app_auth 由服务端 Set-Cookie 下发）
         self._login_failed = False   # 登录失败标记（避免每次搜索都重复登录）
+        self.last_login_at = 0.0     # 最近一次登录成功的 Unix 时间戳（状态卡展示用）
         self.proxy = (proxy or "").strip() or None
         self.count = count  # 每次（每页）取多少部作品的网盘资源
         self._http = None            # 持久 httpx.Client（复用 PoW 会话）
@@ -224,6 +225,44 @@ class FilejinScraper:
             return True, "搜索可用，登录态有效；测试词无详情样本"
         except Exception as e:
             return False, f"检查异常: {e}"
+
+    def check_quick(self) -> Tuple[bool, str]:
+        """轻量连通检查：只验证登录并返回延迟（不做完整搜索流程）。"""
+        t0 = time.monotonic()
+        if not self.is_ready():
+            return False, "未配置账号密码或 app_auth"
+        try:
+            # 解 PoW + 探登录态；账号密码模式下未登录会自动重登
+            self._ensure_access()
+        except Exception as e:
+            return False, f"连接失败：{type(e).__name__}（{int((time.monotonic() - t0) * 1000)} ms）"
+        cost_ms = int((time.monotonic() - t0) * 1000)
+        if self.username and self.password:
+            if not self._login_ok:
+                return False, f"登录失败（{cost_ms} ms），请检查账号密码"
+            return True, f"登录成功，延迟 {cost_ms} ms（账号密码模式）"
+        if not self.app_auth_valid:
+            return False, f"app_auth 已失效（{cost_ms} ms），请更新 Cookie"
+        return True, f"连通正常，延迟 {cost_ms} ms（app_auth 模式）"
+
+    def status_info(self) -> Dict[str, object]:
+        """登录状态卡数据（前端 /auth_status 用）。"""
+        if self.username and self.password:
+            mode = "账号密码"
+            expires_days = 121  # 登录 cookie 有效期 cookietime≈121 天
+        elif self.app_auth:
+            mode = "app_auth Cookie"
+            expires_days = None
+        else:
+            mode = ""
+            expires_days = None
+        return {
+            "mode": mode,
+            "username": self.username,
+            "logged_in": bool(self._login_ok),
+            "last_login_at": self.last_login_at,
+            "expires_days": expires_days,
+        }
 
     # ============================ 内部实现 ============================
     def _get_client(self):
@@ -404,6 +443,7 @@ class FilejinScraper:
                 self._login_ok = True
                 self._login_failed = False
                 self.app_auth_valid = True
+                self.last_login_at = time.time()
                 # 从 jar 提取 app_auth 存到 self.app_auth，供 urllib 降级路径使用
                 try:
                     token = self._get_client().cookies.get("app_auth")
