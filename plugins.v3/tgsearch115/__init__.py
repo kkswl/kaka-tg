@@ -252,7 +252,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "5.2.2"
+    plugin_version = "5.3.0"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -303,6 +303,13 @@ class TgSearch115(_PluginBase):
     _periodic_enabled = True
     _period_hours = 2
     _jitter_minutes = 10
+    # 聚影每日签到
+    _juying_checkin_enabled = False
+    _juying_luck_enabled = False
+    _juying_checkin_hour = 9
+    _checkin_stop = None
+    _checkin_thread = None
+    _checkin_last_date = ""
     _source_item_delay_min = 5.0
     _source_item_delay_max = 10.0
     _source_request_timeout_seconds = 75.0
@@ -574,6 +581,9 @@ class TgSearch115(_PluginBase):
         self._juying_api_key = config.get("juying_api_key") or ""
         self._juying_username = config.get("juying_username") or ""
         self._juying_password = config.get("juying_password") or ""
+        self._juying_checkin_enabled = self._to_bool(config.get("juying_checkin_enabled"), False)
+        self._juying_luck_enabled = self._to_bool(config.get("juying_luck_enabled"), False)
+        self._juying_checkin_hour = min(23, max(0, self._safe_int(config.get("juying_checkin_hour"), 9)))
         self._juying_domain = (
             config.get("juying_domain") or DEFAULT_JUYING_DOMAIN
         ).strip()
@@ -636,6 +646,14 @@ class TgSearch115(_PluginBase):
                 "auth": "bear",
                 "summary": "保存插件配置",
                 "description": "保存配置并即时生效（写入 get_data 并重新 init_plugin）",
+            },
+            {
+                "path": "/checkin_juying",
+                "endpoint": self.__checkin_juying_api,
+                "methods": ["POST"],
+                "auth": "bear",
+                "summary": "立即执行聚影签到",
+                "description": "手动触发普通/幸运签到（受对应开关控制），返回签到结果",
             },
             {
                 "path": "/check_channel",
@@ -886,6 +904,7 @@ class TgSearch115(_PluginBase):
         )
         self._coordinator.start()
         self._start_offline_poller()
+        self._start_checkin_scheduler()
         logger.info(
             f"【TG115】搜索队列已启动，周期搜索"
             f"{'已开启' if self._periodic_enabled else '已关闭'}，"
@@ -894,6 +913,7 @@ class TgSearch115(_PluginBase):
 
     def _stop_coordinator(self):
         self._stop_offline_poller()
+        self._stop_checkin_scheduler()
         coordinator = self._coordinator
         self._coordinator = None
         if coordinator:
@@ -935,6 +955,97 @@ class TgSearch115(_PluginBase):
             stop.set()
         if thread and thread is not threading.current_thread():
             thread.join(timeout=5)
+
+    def _start_checkin_scheduler(self):
+        """启动聚影每日签到调度线程（保存配置即生效，无需重载插件）。"""
+        self._stop_checkin_scheduler()
+        if not (self._juying_enabled and (self._juying_checkin_enabled or self._juying_luck_enabled)):
+            return
+        if not (self._juying_api and self._juying_api.use_web_auth):
+            logger.warning("【TG115】聚影签到调度未启动：需启用聚影并填写网站账号密码")
+            return
+        self._checkin_stop = threading.Event()
+        self._checkin_thread = threading.Thread(
+            target=self._checkin_loop, name="tg115-juying-checkin", daemon=True,
+        )
+        self._checkin_thread.start()
+        logger.info(
+            "【TG115】聚影每日签到调度已启动（每天 %02d 点后自动执行，普通签到%s / 幸运签到%s）",
+            self._juying_checkin_hour,
+            "开" if self._juying_checkin_enabled else "关",
+            "开" if self._juying_luck_enabled else "关",
+        )
+
+    def _stop_checkin_scheduler(self):
+        stop = self._checkin_stop
+        self._checkin_stop = None
+        self._checkin_thread = None
+        if stop:
+            stop.set()
+
+    def _checkin_loop(self):
+        stop = self._checkin_stop
+        while stop and not stop.wait(600):
+            if not self._juying_enabled:
+                continue
+            try:
+                self._checkin_if_due()
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("【TG115】聚影签到调度异常 type=%s", type(exc).__name__)
+
+    def _checkin_if_due(self):
+        """到达配置小时且当天未执行过时自动签到。"""
+        now = datetime.now()
+        today = now.strftime("%Y-%m-%d")
+        if self._checkin_last_date == today:
+            return
+        if now.hour < self._juying_checkin_hour:
+            return
+        # 先占位避免 10 分钟轮询内重复触发；失败则放开允许下次重试
+        self._checkin_last_date = today
+        ok, _ = self._run_checkin(manual=False)
+        if not ok:
+            self._checkin_last_date = ""
+
+    def _run_checkin(self, manual: bool = False) -> tuple[bool, str]:
+        """执行聚影签到（普通/幸运按开关），返回 (全部成功, 汇总消息)。"""
+        api = self._juying_api
+        if not api or not api.use_web_auth:
+            message = "聚影未启用网站账号密码方式，无法签到"
+            logger.warning("【TG115】%s", message)
+            return False, message
+        parts: list[str] = []
+        ok_all = True
+        if self._juying_checkin_enabled:
+            ok, msg = api.checkin_normal()
+            ok_all = ok_all and ok
+            parts.append(f"普通签到：{msg}")
+            time.sleep(2)
+        if self._juying_luck_enabled:
+            ok, msg = api.checkin_luck()
+            ok_all = ok_all and ok
+            parts.append(f"幸运签到：{msg}")
+        text = "；".join(parts) or "未启用任何签到类型"
+        logger.info("【TG115】聚影签到结果：%s", text)
+        if manual:
+            if ok_all:
+                self._checkin_last_date = datetime.now().strftime("%Y-%m-%d")
+            return ok_all, text
+        try:
+            self.post_message(
+                mtype=NotificationType.Plugin,
+                title="聚影每日签到",
+                text=text,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("【TG115】签到通知发送失败 type=%s", type(exc).__name__)
+        return ok_all, text
+
+    def __checkin_juying_api(self):
+        """POST /checkin_juying：立即执行聚影签到（普通/幸运按开关）。"""
+        from starlette.responses import JSONResponse
+        ok, msg = self._run_checkin(manual=True)
+        return JSONResponse({"success": ok, "message": msg})
 
     def _periodic_subscriptions(self):
         """Reconcile CMS records, then return all subscriptions for active filtering."""
@@ -4389,6 +4500,9 @@ class TgSearch115(_PluginBase):
             "juying_api_key": "",
             "juying_username": "",
             "juying_password": "",
+            "juying_checkin_enabled": False,
+            "juying_luck_enabled": False,
+            "juying_checkin_hour": 9,
             "juying_domain": "https://www.jying.top",
             "juying_proxy": "",
             "pansou_enabled": True,

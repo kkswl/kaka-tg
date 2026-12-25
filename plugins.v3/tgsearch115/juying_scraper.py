@@ -332,11 +332,24 @@ class JuyingApi:
         return str(client.cookies.get("csrftoken") or "").strip()
 
     def _web_post(self, path: str, payload: dict[str, Any]):
-        """POST 网页 API（带 CSRF 与 X-App-User-Token）；401 自动重登一次再试。"""
+        """POST 网页 API（带 CSRF 与 X-App-User-Token）；401 重登再试，瞬时超时重试一次。"""
         url = f"{self.domain}{path}"
         headers = self._web_headers()
         headers["X-CSRFToken"] = self._ensure_web_csrf()
-        response = self._client().post(url, json=payload, headers=headers)
+        response = None
+        for attempt in range(2):
+            try:
+                response = self._client().post(url, json=payload, headers=headers)
+                break
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(
+                    "【TG115】聚影网页请求异常 type=%s（第 %s 次）path=%s",
+                    type(exc).__name__, attempt + 1, path,
+                )
+                if attempt == 0:
+                    time.sleep(2)
+        if response is None:
+            raise RuntimeError(f"网页请求连续失败: {path}")
         status = int(getattr(response, "status_code", 0) or 0)
         if status == 401 and self._web_login(force=True):
             headers["X-CSRFToken"] = self._ensure_web_csrf()
@@ -378,6 +391,59 @@ class JuyingApi:
             return None
         access_code = str(data.get("access_code") or "").strip()
         return target, access_code
+
+    # ------------------------------------------------------------------
+    # 聚影每日签到（普通 + 幸运）
+    # ------------------------------------------------------------------
+
+    def checkin_normal(self) -> tuple[bool, str]:
+        """普通签到：POST /api/app/checkin/do/；"已签到"按成功处理。"""
+        if not self.use_web_auth:
+            return False, "未配置聚影账号密码"
+        if not self._web_login():
+            return False, self.last_error or "登录失败"
+        try:
+            status, data = self._web_post("/api/app/checkin/do/", {})
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("【TG115】聚影普通签到异常 type=%s", type(exc).__name__)
+            return False, "签到请求失败（站点响应慢）"
+        return self._checkin_result(status, data, "普通签到")
+
+    def checkin_luck(self) -> tuple[bool, str]:
+        """幸运签到：POST /api/app/checkin/luck/draw/ {"accept_risk": true}。"""
+        if not self.use_web_auth:
+            return False, "未配置聚影账号密码"
+        if not self._web_login():
+            return False, self.last_error or "登录失败"
+        try:
+            status, data = self._web_post(
+                "/api/app/checkin/luck/draw/", {"accept_risk": True}
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("【TG115】聚影幸运签到异常 type=%s", type(exc).__name__)
+            return False, "幸运签到请求失败（站点响应慢）"
+        return self._checkin_result(status, data, "幸运签到")
+
+    @staticmethod
+    def _checkin_result(status: int, data: Any, label: str) -> tuple[bool, str]:
+        """统一解析签到应答。
+
+        站点规则：普通/幸运每天二选一，"已签到"、"已选择普通签到，不能再领取
+        幸运签到奖励"等提示都按成功处理，避免调度线程当天反复重试。
+        """
+        if status == 200 and isinstance(data, dict) and str(data.get("status") or "") == "success":
+            message = str(data.get("message") or "").strip()
+            reward = data.get("reward_points")
+            if reward not in (None, ""):
+                message = f"{message}（+{reward} 积分）" if message else f"+{reward} 积分"
+            return True, message or f"{label}成功"
+        if isinstance(data, dict):
+            message = str(data.get("message") or "").strip()
+            if any(k in message for k in ("已签", "已领取", "已选择", "不能")):
+                return True, message or "今日已处理"
+            if message:
+                return False, message
+        return False, f"{label}接口异常（HTTP {status}）"
 
     def _web_pick_results(self, data: dict[str, Any]) -> list[dict[str, Any]]:
         """从 movies/resources 响应中提取结果列表（兼容 data 包裹层）。"""

@@ -378,6 +378,29 @@
             <v-col cols="12">
               <v-text-field v-model="config.juying_proxy" label="聚影专用代理（可选）" variant="outlined" density="compact" hide-details hint="留空默认直连；如需走特定代理请填URL；填 direct 强制直连不受MP全局代理影响" persistent-hint />
             </v-col>
+            <v-col cols="12" class="pt-2">
+              <div class="text-caption text-medium-emphasis">每日签到（需已填上方网站账号密码，自动执行后会发送通知）</div>
+            </v-col>
+            <v-col cols="12" md="6" class="d-flex align-center">
+              <div class="mr-auto">
+                <div class="text-subtitle-2">每日自动签到（普通）</div>
+                <div class="text-caption text-medium-emphasis">登录聚影完成每日签到领积分</div>
+              </div>
+              <v-switch v-model="config.juying_checkin_enabled" color="primary" hide-details density="compact" />
+            </v-col>
+            <v-col cols="12" md="6" class="d-flex align-center">
+              <div class="mr-auto">
+                <div class="text-subtitle-2">每日自动幸运签到</div>
+                <div class="text-caption text-medium-emphasis">自动抽取幸运签到奖励，结果以通知为准</div>
+              </div>
+              <v-switch v-model="config.juying_luck_enabled" color="primary" hide-details density="compact" />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-text-field v-model.number="config.juying_checkin_hour" type="number" min="0" max="23" label="签到时间（点）" variant="outlined" density="compact" hide-details hint="每天到达该小时后自动执行一次（0-23）" persistent-hint />
+            </v-col>
+            <v-col cols="12" md="6" class="d-flex align-center">
+              <v-btn size="small" variant="outlined" prepend-icon="mdi-calendar-check" :loading="checkinLoading" @click="checkinNow">立即签到</v-btn>
+            </v-col>
           </v-row>
         </v-window-item>
       </v-window>
@@ -555,7 +578,7 @@ const emit = defineEmits(['save', 'close'])
 const pluginBase = computed(() => `plugin/${props.pluginId || 'TgSearch115'}`)
 
 // 配置界面显示的版本号（与 package.v2.json / plugin_version 保持一致）
-const CONFIG_VERSION = '4.10.2'
+const CONFIG_VERSION = '4.11.0'
 
 // 默认配置结构（与后端 _default_config 一致）
 const DEFAULTS = {
@@ -606,6 +629,9 @@ const DEFAULTS = {
   juying_api_key: '',
   juying_username: '',
   juying_password: '',
+  juying_checkin_enabled: false,
+  juying_luck_enabled: false,
+  juying_checkin_hour: 9,
   juying_domain: 'https://www.jying.top',
   pansou_enabled: true,
   pansou_url: 'http://192.168.1.15:8888',
@@ -706,6 +732,7 @@ const transferringIndex = ref(-1)  // 正在转存的结果索引（-1=无）
 const siteChecking = ref(false)
 const offlineChecking = ref(false)
 const pansouChecking = ref(false)
+const checkinLoading = ref(false)
 // 115 目录查询/浏览
 const dirInfoName = ref('')
 const dirBrowserOpen = ref(false)
@@ -1019,6 +1046,16 @@ async function checkJuying() {
   })
   juyingChecking.value = false
   snack((res && res.message) || '检查失败', (res && res.success) ? 'success' : 'error')
+}
+async function checkinNow() {
+  if (!(config.juying_checkin_enabled || config.juying_luck_enabled)) {
+    snack('请先启用普通/幸运签到开关', 'warning')
+    return
+  }
+  checkinLoading.value = true
+  const res = await apiPost('/checkin_juying', {})
+  checkinLoading.value = false
+  snack((res && res.message) || '签到请求失败', (res && res.success) ? 'success' : 'error')
 }
 async function checkPanSou() {
   const url = (config.pansou_url || '').trim()
