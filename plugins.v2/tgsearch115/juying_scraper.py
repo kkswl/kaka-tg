@@ -23,6 +23,8 @@ _WEB_MOVIES_PATH = "/api/app/movies/"
 _WEB_MOVIE_RESOURCES_PATH = "/api/app/movie/{movie_id}/resources/"
 # 账号密码模式下取资源详情的影片数量上限（1 次搜索 + N 次资源请求，控制请求量）
 _WEB_MAX_MOVIES = 3
+# 每部影片最多通过 access 接口换取真实链接的资源数（站点隐藏链接，需逐条换取）
+_WEB_MAX_RESOLVE = 6
 # 网页 API 的媒体类型取值（来自站点前端目录定义）
 _WEB_TYPE_VALUES = {"movie", "tv", "variety", "anime", "doc", "bundle", "other"}
 
@@ -190,7 +192,7 @@ class JuyingApi:
     # ------------------------------------------------------------------
 
     def _web_check(self) -> tuple[bool, str]:
-        """账号密码模式连通检查：登录 + 搜索 + 取一次资源验证 token。"""
+        """账号密码模式连通检查：登录 + 搜索 + 取资源 + 换一条真实链接。"""
         if not self._web_login(force=True):
             return False, self.last_error or "聚影账号密码登录失败"
         try:
@@ -205,13 +207,24 @@ class JuyingApi:
             return True, "登录成功，搜索接口正常（当前关键词无结果）"
         movie_id = str(movies[0].get("id") or "").strip()
         if movie_id:
-            rstatus, rdata = self._web_get(
-                _WEB_MOVIE_RESOURCES_PATH.format(movie_id=movie_id), {"page": 1}
-            )
+            try:
+                rstatus, rdata = self._web_get(
+                    _WEB_MOVIE_RESOURCES_PATH.format(movie_id=movie_id), {"page": 1}
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("【TG115】聚影取资源检查异常 type=%s", type(exc).__name__)
+                return False, "聚影取资源接口连接失败（站点响应慢）"
             if rstatus == 401:
                 return False, "登录后取资源仍提示未登录（token 未被接受）"
             if rstatus != 200 or not isinstance(rdata, dict) or str(rdata.get("status") or "") != "success":
                 return False, "资源接口异常（HTTP %s）" % rstatus
+            resources = self._web_pick_results(rdata)
+            for resource in resources:
+                resolved = self._web_resolve_resource(resource)
+                if resolved is not None:
+                    self.app_auth_valid = True
+                    return True, "连通正常，账号密码登录有效，可搜索取资源"
+            return True, "登录与取资源正常（本次样本无可换取链接的资源）"
         self.app_auth_valid = True
         return True, "连通正常，账号密码登录有效，可搜索取资源"
 
@@ -228,16 +241,25 @@ class JuyingApi:
             "Accept": "application/json",
             "X-Requested-With": "XMLHttpRequest",
         }
-        try:
-            response = self._client().post(
-                url,
-                json={"username": self.username, "password": self.password},
-                headers=headers,
-            )
-        except Exception as exc:  # noqa: BLE001
-            self._web_login_failed = True
-            logger.warning("【TG115】聚影登录请求异常 type=%s", type(exc).__name__)
-            self.last_error = "聚影登录请求失败"
+        # 站点响应不稳定，瞬时超时允许重试一次；只有凭据被明确拒绝才拉黑
+        response = None
+        for attempt in range(2):
+            try:
+                response = self._client().post(
+                    url,
+                    json={"username": self.username, "password": self.password},
+                    headers=headers,
+                )
+                break
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(
+                    "【TG115】聚影登录请求异常 type=%s（第 %s 次）",
+                    type(exc).__name__, attempt + 1,
+                )
+                self.last_error = "聚影登录请求失败（站点响应慢）"
+                if attempt == 0:
+                    time.sleep(2)
+        if response is None:
             return False
         status = int(getattr(response, "status_code", 0) or 0)
         try:
@@ -258,9 +280,8 @@ class JuyingApi:
             if isinstance(data, dict):
                 message = str(data.get("message") or "").strip()
             self.last_error = message or "聚影账号或密码错误"
-            logger.warning("【TG115】聚影登录被拒绝 HTTP %s", status)
+            logger.warning("【TG115】聚影登录被拒绝 HTTP %s：%s", status, self.last_error)
             return False
-        self._web_login_failed = True
         self.last_error = "聚影登录接口异常（HTTP %s）" % status
         logger.warning("【TG115】聚影登录异常 HTTP %s", status)
         return False
@@ -296,6 +317,67 @@ class JuyingApi:
             self.last_error = "聚影服务暂时不可用"
             logger.warning("【TG115】聚影网页接口异常 HTTP %s", status)
         return status, data
+
+    def _ensure_web_csrf(self) -> str:
+        """确保已取得 csrftoken cookie（写操作 POST 需要），返回 token 值。"""
+        client = self._client()
+        csrf = str(client.cookies.get("csrftoken") or "").strip()
+        if csrf:
+            return csrf
+        try:
+            client.get(f"{self.domain}/api/csrf/")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("【TG115】聚影获取 CSRF 异常 type=%s", type(exc).__name__)
+            return ""
+        return str(client.cookies.get("csrftoken") or "").strip()
+
+    def _web_post(self, path: str, payload: dict[str, Any]):
+        """POST 网页 API（带 CSRF 与 X-App-User-Token）；401 自动重登一次再试。"""
+        url = f"{self.domain}{path}"
+        headers = self._web_headers()
+        headers["X-CSRFToken"] = self._ensure_web_csrf()
+        response = self._client().post(url, json=payload, headers=headers)
+        status = int(getattr(response, "status_code", 0) or 0)
+        if status == 401 and self._web_login(force=True):
+            headers["X-CSRFToken"] = self._ensure_web_csrf()
+            response = self._client().post(url, json=payload, headers=headers)
+            status = int(getattr(response, "status_code", 0) or 0)
+        try:
+            data = response.json()
+        except Exception:  # noqa: BLE001
+            data = None
+        return status, data
+
+    def _web_resolve_resource(self, resource: dict[str, Any]) -> tuple[str, str] | None:
+        """通过 access 接口把隐藏资源换取真实分享链接；失败返回 None。
+
+        聚影站点不直接下发 share_link（实测全部为空），需要用资源里的
+        access_ticket 调 POST /api/app/resource/<id>/access/ 换取 target。
+        """
+        ticket = str(resource.get("access_ticket") or "").strip()
+        if not ticket:
+            return None
+        if str(resource.get("access_mode") or "open").strip().casefold() != "open":
+            return None
+        if bool(resource.get("requires_purchase")):
+            return None
+        rid = str(resource.get("id") or "").strip()
+        if not rid:
+            return None
+        try:
+            status, data = self._web_post(
+                f"/api/app/resource/{rid}/access/", {"access_ticket": ticket}
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("【TG115】聚影换取链接异常 type=%s", type(exc).__name__)
+            return None
+        if status != 200 or not isinstance(data, dict) or str(data.get("status") or "") != "success":
+            return None
+        target = str(data.get("target") or "").strip()
+        if not target:
+            return None
+        access_code = str(data.get("access_code") or "").strip()
+        return target, access_code
 
     def _web_pick_results(self, data: dict[str, Any]) -> list[dict[str, Any]]:
         """从 movies/resources 响应中提取结果列表（兼容 data 包裹层）。"""
@@ -346,9 +428,13 @@ class JuyingApi:
             tried += 1
             if tried > 1:
                 time.sleep(0.8)
-            rstatus, rdata = self._web_get(
-                _WEB_MOVIE_RESOURCES_PATH.format(movie_id=movie_id), {"page": 1}
-            )
+            try:
+                rstatus, rdata = self._web_get(
+                    _WEB_MOVIE_RESOURCES_PATH.format(movie_id=movie_id), {"page": 1}
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("【TG115】聚影取资源异常 type=%s", type(exc).__name__)
+                continue
             if rstatus == 401:
                 self.app_auth_valid = False
                 self.last_error = "聚影登录态失效且重登失败"
@@ -358,9 +444,20 @@ class JuyingApi:
             resources = self._web_pick_results(rdata)
             movie_title = str(movie.get("title") or "").strip() or keyword
             actual_year = _valid_year(movie.get("release_year")) or year
+            resolved = 0
             for resource in resources:
+                share_url, receive_code = self._web_extract_link(resource)
+                if not share_url and resolved < _WEB_MAX_RESOLVE:
+                    resolved_pair = self._web_resolve_resource(resource)
+                    if resolved_pair is None:
+                        continue
+                    share_url, receive_code = resolved_pair
+                    resolved += 1
+                    time.sleep(0.4)
+                if not share_url:
+                    continue
                 hit = self._web_resource_to_hit(
-                    resource, movie_title, actual_year, seen
+                    resource, share_url, receive_code, movie_title, actual_year, seen
                 )
                 if hit is not None:
                     hits.append(hit)
@@ -370,32 +467,21 @@ class JuyingApi:
         )
         return hits
 
-    def _web_resource_to_hit(
-        self,
-        resource: dict[str, Any],
-        movie_title: str,
-        year: int | None,
-        seen: set[str],
-    ) -> SiteHit | None:
-        """防御性字段映射：站点资源字段名可能变化，多套候选名逐一尝试。"""
+    def _web_extract_link(self, resource: dict[str, Any]) -> tuple[str, str]:
+        """提取资源自带的链接；站点隐藏链接时返回 ("", "") 表示需 access 换取。"""
         link = ""
-        for key in ("share_link", "share_url", "link", "url"):
+        for key in ("share_link", "raw_share_link", "share_link_with_code", "link", "url"):
             value = str(resource.get(key) or "").strip()
             if value and value.casefold() != "javascript:;":
                 link = value
                 break
         if not link:
-            return None
+            return "", ""
         parsed_link = urlparse(link)
         if parsed_link.scheme not in {"http", "https", "magnet"}:
-            return None
-        key_l = link.casefold()
-        if key_l in seen:
-            return None
-        seen.add(key_l)
-
+            return "", ""
         receive_code = ""
-        for key in ("extraction_code", "receive_code", "pwd", "password", "code"):
+        for key in ("extraction_code", "access_code", "receive_code", "pwd", "password"):
             value = str(resource.get(key) or "").strip()
             if value:
                 receive_code = value
@@ -405,6 +491,26 @@ class JuyingApi:
             receive_code = str(
                 query.get("pwd") or query.get("password") or query.get("receive_code") or ""
             ).strip()
+        return link, receive_code
+
+    def _web_resource_to_hit(
+        self,
+        resource: dict[str, Any],
+        share_url: str,
+        receive_code: str,
+        movie_title: str,
+        year: int | None,
+        seen: set[str],
+    ) -> SiteHit | None:
+        """把已解析出链接的资源转成 SiteHit（展示字段做防御性映射）。"""
+        link = str(share_url or "").strip()
+        parsed_link = urlparse(link)
+        if parsed_link.scheme not in {"http", "https", "magnet"}:
+            return None
+        key_l = link.casefold()
+        if key_l in seen:
+            return None
+        seen.add(key_l)
 
         resource_type = ""
         for key in ("resource_type", "disk_type", "pan_type", "type"):
@@ -420,6 +526,9 @@ class JuyingApi:
         ).strip()
         description = str(resource.get("description") or resource.get("remark") or "").strip()
         title = str(resource.get("title") or "").strip()
+        file_size = str(resource.get("file_size") or "").strip()
+        if file_size and description and file_size.casefold() not in description.casefold():
+            description = f"{description}（{file_size}）"
         return SiteHit(
             share_url=link,
             receive_code=receive_code,
@@ -429,7 +538,7 @@ class JuyingApi:
             pan_label=pan_label,
             source_title=movie_title,
             channel_name="聚影",
-            pub_date=str(resource.get("added_at") or resource.get("created_at") or "").strip() or None,
+            pub_date=str(resource.get("created_at") or resource.get("added_at") or "").strip() or None,
             year=year,
         )
 
@@ -632,7 +741,7 @@ class JuyingApi:
             import httpx
 
             kwargs: dict[str, Any] = {
-                "timeout": 20.0,
+                "timeout": 30.0,
                 "headers": {"User-Agent": "MoviePilot-TgSearch115/4.8"},
                 "follow_redirects": True,
                 "trust_env": False,
