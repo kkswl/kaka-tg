@@ -6,6 +6,8 @@ headers and are never included in log text.
 """
 from __future__ import annotations
 
+import concurrent.futures
+import threading
 import time
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse
@@ -25,6 +27,13 @@ _WEB_MOVIE_RESOURCES_PATH = "/api/app/movie/{movie_id}/resources/"
 _WEB_MAX_MOVIES = 3
 # 每部影片最多通过 access 接口换取真实链接的资源数（站点隐藏链接，需逐条换取）
 _WEB_MAX_RESOLVE = 6
+
+# 手动搜索给每个来源的总预算约 35 秒，聚影站点响应又时快时慢，
+# 因此网页搜索内部给"取资源+换链"的并发阶段预留一个总预算，
+# 到期即返回已拿到的部分结果（部分结果优于整体超时）。
+_WEB_SEARCH_BUDGET = 18.0
+# 单个网页请求超时：站点快时 2-4s 返回，慢时快速失败以保住搜索总预算
+_WEB_TIMEOUT = 15.0
 # 网页 API 的媒体类型取值（来自站点前端目录定义）
 _WEB_TYPE_VALUES = {"movie", "tv", "variety", "anime", "doc", "bundle", "other"}
 
@@ -118,6 +127,8 @@ class JuyingApi:
         self.use_web_auth = bool(self.username and self.password)
         self._web_token = ""
         self._web_login_failed = False
+        self._web_login_lock = threading.Lock()
+        self._web_login_at = 0.0
 
     def is_ready(self) -> bool:
         if self.domain and self.use_web_auth:
@@ -229,62 +240,71 @@ class JuyingApi:
         return True, "连通正常，账号密码登录有效，可搜索取资源"
 
     def _web_login(self, force: bool = False) -> bool:
-        """POST /api/app/login/ 获取用户 token；凭据只出现在请求体，不写日志。"""
-        if not force and self._web_token:
-            return True
-        if self._web_login_failed and not force:
-            return False
-        self._web_token = ""
-        url = f"{self.domain}{_WEB_LOGIN_PATH}"
-        headers = {
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-            "X-Requested-With": "XMLHttpRequest",
-        }
-        # 站点响应不稳定，瞬时超时允许重试一次；只有凭据被明确拒绝才拉黑
-        response = None
-        for attempt in range(2):
-            try:
-                response = self._client().post(
-                    url,
-                    json={"username": self.username, "password": self.password},
-                    headers=headers,
-                )
-                break
-            except Exception as exc:  # noqa: BLE001
-                logger.warning(
-                    "【TG115】聚影登录请求异常 type=%s（第 %s 次）",
-                    type(exc).__name__, attempt + 1,
-                )
-                self.last_error = "聚影登录请求失败（站点响应慢）"
-                if attempt == 0:
-                    time.sleep(2)
-        if response is None:
-            return False
-        status = int(getattr(response, "status_code", 0) or 0)
-        try:
-            data = response.json()
-        except Exception:  # noqa: BLE001
-            data = None
-        if status == 200 and isinstance(data, dict) and str(data.get("status") or "") == "success":
-            token = str(data.get("token") or "").strip()
-            if token:
-                self._web_token = token
-                self._web_login_failed = False
-                self.app_auth_valid = True
-                logger.info("【TG115】聚影账号密码登录成功（用户: %s）", self.username)
+        """POST /api/app/login/ 获取用户 token；凭据只出现在请求体，不写日志。
+
+        加锁防止并发线程同时重登（401 风暴）；60 秒内刚登录过则直接复用，
+        避免站点抖动时连环 force 登录吃光搜索预算。
+        """
+        with self._web_login_lock:
+            if not force and self._web_token:
                 return True
-        if status in (400, 401):
-            self._web_login_failed = True
-            message = ""
-            if isinstance(data, dict):
-                message = str(data.get("message") or "").strip()
-            self.last_error = message or "聚影账号或密码错误"
-            logger.warning("【TG115】聚影登录被拒绝 HTTP %s：%s", status, self.last_error)
+            if self._web_login_failed and not force:
+                return False
+            if force and self._web_token and time.time() - self._web_login_at < 60:
+                return True  # 刚登录过，站点抽风导致的 401 不连环重登
+            self._web_token = ""
+            url = f"{self.domain}{_WEB_LOGIN_PATH}"
+            headers = {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+            }
+            # 站点响应不稳定，瞬时超时允许重试一次；只有凭据被明确拒绝才拉黑
+            response = None
+            for attempt in range(2):
+                try:
+                    response = self._client().post(
+                        url,
+                        json={"username": self.username, "password": self.password},
+                        headers=headers,
+                        timeout=_WEB_TIMEOUT,
+                    )
+                    break
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning(
+                        "【TG115】聚影登录请求异常 type=%s（第 %s 次）",
+                        type(exc).__name__, attempt + 1,
+                    )
+                    self.last_error = "聚影登录请求失败（站点响应慢）"
+                    if attempt == 0:
+                        time.sleep(2)
+            if response is None:
+                return False
+            status = int(getattr(response, "status_code", 0) or 0)
+            try:
+                data = response.json()
+            except Exception:  # noqa: BLE001
+                data = None
+            if status == 200 and isinstance(data, dict) and str(data.get("status") or "") == "success":
+                token = str(data.get("token") or "").strip()
+                if token:
+                    self._web_token = token
+                    self._web_login_failed = False
+                    self._web_login_at = time.time()
+                    self.app_auth_valid = True
+                    logger.info("【TG115】聚影账号密码登录成功（用户: %s）", self.username)
+                    return True
+            if status in (400, 401):
+                self._web_login_failed = True
+                message = ""
+                if isinstance(data, dict):
+                    message = str(data.get("message") or "").strip()
+                self.last_error = message or "聚影账号或密码错误"
+                logger.warning("【TG115】聚影登录被拒绝 HTTP %s：%s", status, self.last_error)
+                return False
+            self.last_error = "聚影登录接口异常（HTTP %s）" % status
+            logger.warning("【TG115】聚影登录异常 HTTP %s", status)
             return False
-        self.last_error = "聚影登录接口异常（HTTP %s）" % status
-        logger.warning("【TG115】聚影登录异常 HTTP %s", status)
-        return False
 
     def _web_headers(self) -> dict[str, str]:
         headers = {
@@ -298,11 +318,13 @@ class JuyingApi:
     def _web_get(self, path: str, params: dict[str, Any] | None = None):
         """GET 网页 API；401/未登录时自动重登一次再试。返回 (status_code, data)。"""
         url = f"{self.domain}{path}"
-        response = self._client().get(url, params=params or None, headers=self._web_headers())
+        response = self._client().get(
+            url, params=params or None, headers=self._web_headers(), timeout=_WEB_TIMEOUT
+        )
         status = int(getattr(response, "status_code", 0) or 0)
         if status == 401 and self._web_login(force=True):
             response = self._client().get(
-                url, params=params or None, headers=self._web_headers()
+                url, params=params or None, headers=self._web_headers(), timeout=_WEB_TIMEOUT
             )
             status = int(getattr(response, "status_code", 0) or 0)
         try:
@@ -339,7 +361,9 @@ class JuyingApi:
         response = None
         for attempt in range(2):
             try:
-                response = self._client().post(url, json=payload, headers=headers)
+                response = self._client().post(
+                    url, json=payload, headers=headers, timeout=_WEB_TIMEOUT
+                )
                 break
             except Exception as exc:  # noqa: BLE001
                 logger.warning(
@@ -353,7 +377,9 @@ class JuyingApi:
         status = int(getattr(response, "status_code", 0) or 0)
         if status == 401 and self._web_login(force=True):
             headers["X-CSRFToken"] = self._ensure_web_csrf()
-            response = self._client().post(url, json=payload, headers=headers)
+            response = self._client().post(
+                url, json=payload, headers=headers, timeout=_WEB_TIMEOUT
+            )
             status = int(getattr(response, "status_code", 0) or 0)
         try:
             data = response.json()
@@ -464,7 +490,12 @@ class JuyingApi:
     def _do_web_search(
         self, keyword: str, year: int | None, media_type: Any
     ) -> list[SiteHit]:
-        """网页 API 流程：搜电影 → 逐个取资源列表（限制影片数，控制请求量）。"""
+        """网页 API 流程：搜电影 → 并发取资源并换取真实链接。
+
+        手动搜索对每个来源只有约 35 秒总预算，而聚影站点响应时快时慢，
+        串行流程极易整体超时；因此取资源/换链全部并发执行，
+        并在内部预算（_WEB_SEARCH_BUDGET）耗尽时返回已拿到的部分结果。
+        """
         if not self._web_login():
             logger.warning("【TG115】聚影账号密码登录失败，跳过本次搜索")
             return []
@@ -482,55 +513,111 @@ class JuyingApi:
             logger.info("【TG115】聚影网页搜索无结果 keyword_len=%s", len(keyword))
             return []
 
+        targets = []
+        for movie in movies:
+            if str(movie.get("id") or "").strip():
+                targets.append(movie)
+            if len(targets) >= _WEB_MAX_MOVIES:
+                break
+        if not targets:
+            return []
+
+        # 预先取好 CSRF，避免并发线程同时写 cookie jar
+        self._ensure_web_csrf()
+        deadline = time.monotonic() + _WEB_SEARCH_BUDGET
         hits: list[SiteHit] = []
         seen: set[str] = set()
-        tried = 0
-        for movie in movies:
-            if tried >= _WEB_MAX_MOVIES:
-                break
-            movie_id = str(movie.get("id") or "").strip()
-            if not movie_id:
-                continue
-            tried += 1
-            if tried > 1:
-                time.sleep(0.8)
-            try:
-                rstatus, rdata = self._web_get(
-                    _WEB_MOVIE_RESOURCES_PATH.format(movie_id=movie_id), {"page": 1}
-                )
-            except Exception as exc:  # noqa: BLE001
-                logger.warning("【TG115】聚影取资源异常 type=%s", type(exc).__name__)
-                continue
-            if rstatus == 401:
-                self.app_auth_valid = False
-                self.last_error = "聚影登录态失效且重登失败"
-                break
-            if rstatus != 200 or not isinstance(rdata, dict):
-                continue
-            resources = self._web_pick_results(rdata)
-            movie_title = str(movie.get("title") or "").strip() or keyword
-            actual_year = _valid_year(movie.get("release_year")) or year
-            resolved = 0
-            for resource in resources:
-                share_url, receive_code = self._web_extract_link(resource)
-                if not share_url and resolved < _WEB_MAX_RESOLVE:
-                    resolved_pair = self._web_resolve_resource(resource)
-                    if resolved_pair is None:
-                        continue
-                    share_url, receive_code = resolved_pair
-                    resolved += 1
-                    time.sleep(0.4)
-                if not share_url:
-                    continue
+        tried = len(targets)
+        ex = concurrent.futures.ThreadPoolExecutor(
+            max_workers=min(3, len(targets)), thread_name_prefix="tg115-jy-movie"
+        )
+        try:
+            futs = {
+                ex.submit(self._web_collect_movie, m, keyword, year, deadline, seen): m
+                for m in targets
+            }
+            done, _pending = concurrent.futures.wait(
+                futs, timeout=max(1.0, deadline - time.monotonic())
+            )
+            for fut in done:
+                try:
+                    hits.extend(fut.result() or [])
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("【TG115】聚影影片资源收集异常 type=%s", type(exc).__name__)
+        finally:
+            # 不等待未完成线程（with 块会隐式 join，导致预算截断失效）
+            ex.shutdown(wait=False, cancel_futures=True)
+        self.last_result_count = len(hits)
+        logger.info(
+            "【TG115】聚影网页搜索完成 命中影片=%s/%s 资源=%s", len(done), tried, len(hits)
+        )
+        return hits
+
+    def _web_collect_movie(
+        self,
+        movie: dict[str, Any],
+        keyword: str,
+        year: int | None,
+        deadline: float,
+        seen: set[str],
+    ) -> list[SiteHit]:
+        """取一部影片的资源列表并并发换取真实链接；内部预算耗尽即止。"""
+        movie_id = str(movie.get("id") or "").strip()
+        movie_title = str(movie.get("title") or "").strip() or keyword
+        actual_year = _valid_year(movie.get("release_year")) or year
+        try:
+            rstatus, rdata = self._web_get(
+                _WEB_MOVIE_RESOURCES_PATH.format(movie_id=movie_id), {"page": 1}
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("【TG115】聚影取资源异常 type=%s", type(exc).__name__)
+            return []
+        if rstatus == 401:
+            self.app_auth_valid = False
+            self.last_error = "聚影登录态失效且重登失败"
+            return []
+        if rstatus != 200 or not isinstance(rdata, dict):
+            return []
+        resources = self._web_pick_results(rdata)
+
+        # 有直链的直接收；无直链的进换链队列（每片限 _WEB_MAX_RESOLVE 条）
+        hits: list[SiteHit] = []
+        pending: list[dict[str, Any]] = []
+        for resource in resources:
+            share_url, receive_code = self._web_extract_link(resource)
+            if share_url:
                 hit = self._web_resource_to_hit(
                     resource, share_url, receive_code, movie_title, actual_year, seen
                 )
                 if hit is not None:
                     hits.append(hit)
-        self.last_result_count = len(hits)
-        logger.info(
-            "【TG115】聚影网页搜索完成 命中影片=%s 资源=%s", tried, len(hits)
+            elif len(pending) < _WEB_MAX_RESOLVE:
+                pending.append(resource)
+        if not pending or time.monotonic() >= deadline:
+            return hits
+
+        left = max(1.0, deadline - time.monotonic())
+        ex = concurrent.futures.ThreadPoolExecutor(
+            max_workers=min(4, len(pending)), thread_name_prefix="tg115-jy-link"
         )
+        try:
+            futs = {ex.submit(self._web_resolve_resource, r): r for r in pending}
+            done, _pending_futs = concurrent.futures.wait(futs, timeout=left)
+            for fut in done:
+                try:
+                    pair = fut.result()
+                except Exception:  # noqa: BLE001
+                    continue
+                if pair is None:
+                    continue
+                share_url, receive_code = pair
+                hit = self._web_resource_to_hit(
+                    futs[fut], share_url, receive_code, movie_title, actual_year, seen
+                )
+                if hit is not None:
+                    hits.append(hit)
+        finally:
+            ex.shutdown(wait=False, cancel_futures=True)
         return hits
 
     def _web_extract_link(self, resource: dict[str, Any]) -> tuple[str, str]:
@@ -807,7 +894,7 @@ class JuyingApi:
             import httpx
 
             kwargs: dict[str, Any] = {
-                "timeout": 30.0,
+                "timeout": 15.0,
                 "headers": {"User-Agent": "MoviePilot-TgSearch115/4.8"},
                 "follow_redirects": True,
                 "trust_env": False,

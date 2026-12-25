@@ -249,7 +249,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "4.11.1"
+    plugin_version = "4.11.2"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -307,6 +307,8 @@ class TgSearch115(_PluginBase):
     _checkin_stop = None
     _checkin_thread = None
     _checkin_last_date = ""
+    _juying_warm_thread = None
+    _juying_warm_at = 0.0
     _source_item_delay_min = 5.0
     _source_item_delay_max = 10.0
     _source_request_timeout_seconds = 75.0
@@ -877,6 +879,7 @@ class TgSearch115(_PluginBase):
         self._coordinator.start()
         self._start_offline_poller()
         self._start_checkin_scheduler()
+        self._start_juying_warmup()
         logger.info(
             f"【TG115】搜索队列已启动，周期搜索"
             f"{'已开启' if self._periodic_enabled else '已关闭'}，"
@@ -927,6 +930,30 @@ class TgSearch115(_PluginBase):
             stop.set()
         if thread and thread is not threading.current_thread():
             thread.join(timeout=5)
+
+    def _start_juying_warmup(self):
+        """后台预热聚影登录（缓存 token），避免手动搜索时被登录耗时吃掉预算。"""
+        api = self._juying_api
+        if not api or not getattr(api, "use_web_auth", False):
+            return
+        thread = self._juying_warm_thread
+        if thread and thread.is_alive():
+            return
+        if time.time() - self._juying_warm_at < 60:
+            return
+        self._juying_warm_at = time.time()
+
+        def _warm():
+            try:
+                api._web_login(force=True)
+                logger.info("【TG115】聚影登录预热完成")
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("【TG115】聚影登录预热异常 type=%s", type(exc).__name__)
+
+        self._juying_warm_thread = threading.Thread(
+            target=_warm, name="tg115-juying-warmup", daemon=True
+        )
+        self._juying_warm_thread.start()
 
     def _start_checkin_scheduler(self):
         """启动聚影每日签到调度线程（保存配置即生效，无需重载插件）。"""
