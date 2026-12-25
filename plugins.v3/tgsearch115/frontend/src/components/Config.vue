@@ -597,7 +597,7 @@ const emit = defineEmits(['save', 'close'])
 const pluginBase = computed(() => `plugin/${props.pluginId || 'TgSearch115'}`)
 
 // 配置界面显示的版本号（与 package.v3.json / plugin_version 保持一致）
-const CONFIG_VERSION = '5.4.0'
+const CONFIG_VERSION = '5.4.1'
 
 // 默认配置结构（与后端 _default_config 一致）
 const DEFAULTS = {
@@ -831,7 +831,11 @@ async function apiGet(path) {
 async function apiPost(path, data) {
   if (!props.api?.post) return { success: false, message: 'API 不可用（本地预览模式）' }
   try {
-    const res = await props.api.post(`${pluginBase.value}${path}`, data)
+    // 45 秒兜底超时：站点响应慢时避免请求永久挂起、界面毫无反馈
+    const res = await Promise.race([
+      props.api.post(`${pluginBase.value}${path}`, data),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('请求超时（站点响应慢，请稍后重试）')), 45000)),
+    ])
     return { success: res?.success === true || res?.code === 0, message: res?.message || '' }
   } catch (e) {
     return { success: false, message: String(e?.message || e) }
@@ -1098,6 +1102,7 @@ async function checkJuying() {
     return
   }
   juyingChecking.value = true
+  snack('正在检测聚影登录（站点响应慢时最长约 40 秒）…', 'info')
   const res = await apiPost('/check_juying', {
     app_id: aid,
     api_key: akey,

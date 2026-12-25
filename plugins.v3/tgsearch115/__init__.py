@@ -252,7 +252,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "5.4.0"
+    plugin_version = "5.4.1"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -4415,6 +4415,11 @@ class TgSearch115(_PluginBase):
                 username=user, password=pwd,
             )
             ok, msg = scraper.check_quick()
+            if ok and self._site_scraper:
+                # 同步登录状态到已保存实例，让状态卡立即反映登录成功
+                self._site_scraper.last_login_at = scraper.last_login_at
+                self._site_scraper._login_ok = True
+                self._site_scraper.app_auth_valid = True
             return JSONResponse({"success": ok, "message": msg})
         if not self._site_scraper:
             return JSONResponse({"success": False, "message": "观影未启用或未配置账号密码/app_auth"})

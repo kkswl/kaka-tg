@@ -28,10 +28,10 @@ _WEB_MAX_MOVIES = 3
 # 每部影片最多通过 access 接口换取真实链接的资源数（站点隐藏链接，需逐条换取）
 _WEB_MAX_RESOLVE = 6
 
-# 手动搜索给每个来源的总预算约 35 秒，聚影站点响应又时快时慢，
-# 因此网页搜索内部给"取资源+换链"的并发阶段预留一个总预算，
-# 到期即返回已拿到的部分结果（部分结果优于整体超时）。
-_WEB_SEARCH_BUDGET = 18.0
+# 手动搜索给每个来源的总预算约 35 秒，聚影站点响应又时快时慢。
+# 网页搜索内部统一使用总预算（覆盖登录+搜电影+取资源+换链全流程），
+# 各环节共享剩余时间，到期即返回已拿到的部分结果（部分结果优于整体超时）。
+_WEB_SEARCH_TOTAL_BUDGET = 32.0
 # 单个网页请求超时：站点快时 2-4s 返回，慢时快速失败以保住搜索总预算
 _WEB_TIMEOUT = 15.0
 # 网页 API 的媒体类型取值（来自站点前端目录定义）
@@ -190,6 +190,40 @@ class JuyingApi:
         self._capture_diagnostics(data)
         return True, "连通正常，开发者鉴权有效"
 
+    def check_quick(self) -> tuple[bool, str]:
+        """轻量连通检查：只验证登录并返回延迟（不做完整搜索取资源流程）。"""
+        t0 = time.monotonic()
+        if not self.is_ready():
+            return False, "未配置网站账号密码（需域名）"
+        if self.use_web_auth:
+            ok = self._web_login(force=True, attempts=1)
+            cost_ms = int((time.monotonic() - t0) * 1000)
+            if ok:
+                return True, f"登录成功，延迟 {cost_ms} ms"
+            return False, f"{self.last_error or '登录失败'}（{cost_ms} ms）"
+        # 开发者凭证模式：走原有完整 check
+        return self.check()
+
+    def status_info(self) -> dict[str, object]:
+        """登录状态卡数据（前端 /auth_status 用）。"""
+        if self.use_web_auth:
+            return {
+                "mode": "账号密码",
+                "username": self.username,
+                "logged_in": bool(self._web_token) and not self._web_login_failed,
+                "last_login_at": self._web_login_at,
+                "expires_days": None,  # 站点未下发有效期；token 失效自动重登
+            }
+        if self.app_id and self.api_key:
+            return {
+                "mode": "开发者凭证",
+                "username": self.app_id,
+                "logged_in": None,  # 无会话态概念
+                "last_login_at": 0.0,
+                "expires_days": None,
+            }
+        return {"mode": "", "username": "", "logged_in": None, "last_login_at": 0.0, "expires_days": None}
+
     def close(self) -> None:
         if self._http is not None:
             try:
@@ -239,11 +273,12 @@ class JuyingApi:
         self.app_auth_valid = True
         return True, "连通正常，账号密码登录有效，可搜索取资源"
 
-    def _web_login(self, force: bool = False) -> bool:
+    def _web_login(self, force: bool = False, attempts: int = 2) -> bool:
         """POST /api/app/login/ 获取用户 token；凭据只出现在请求体，不写日志。
 
         加锁防止并发线程同时重登（401 风暴）；60 秒内刚登录过则直接复用，
         避免站点抖动时连环 force 登录吃光搜索预算。
+        attempts 控制瞬时超时的重试次数（默认 2；预算紧张时传 1）。
         """
         with self._web_login_lock:
             if not force and self._web_token:
@@ -261,7 +296,7 @@ class JuyingApi:
             }
             # 站点响应不稳定，瞬时超时允许重试一次；只有凭据被明确拒绝才拉黑
             response = None
-            for attempt in range(2):
+            for attempt in range(max(1, attempts)):
                 try:
                     response = self._client().post(
                         url,
@@ -315,16 +350,20 @@ class JuyingApi:
             headers["X-App-User-Token"] = self._web_token
         return headers
 
-    def _web_get(self, path: str, params: dict[str, Any] | None = None):
-        """GET 网页 API；401/未登录时自动重登一次再试。返回 (status_code, data)。"""
+    def _web_get(self, path: str, params: dict[str, Any] | None = None,
+                 timeout: float | None = None, retry_on_401: bool = True):
+        """GET 网页 API；401/未登录时自动重登一次再试。返回 (status_code, data)。
+
+        retry_on_401=False 用于搜索预算内快速失败（token 刚验证过的场景）。"""
+        t = float(timeout) if timeout else _WEB_TIMEOUT
         url = f"{self.domain}{path}"
         response = self._client().get(
-            url, params=params or None, headers=self._web_headers(), timeout=_WEB_TIMEOUT
+            url, params=params or None, headers=self._web_headers(), timeout=t
         )
         status = int(getattr(response, "status_code", 0) or 0)
-        if status == 401 and self._web_login(force=True):
+        if status == 401 and retry_on_401 and self._web_login(force=True):
             response = self._client().get(
-                url, params=params or None, headers=self._web_headers(), timeout=_WEB_TIMEOUT
+                url, params=params or None, headers=self._web_headers(), timeout=t
             )
             status = int(getattr(response, "status_code", 0) or 0)
         try:
@@ -494,16 +533,22 @@ class JuyingApi:
 
         手动搜索对每个来源只有约 35 秒总预算，而聚影站点响应时快时慢，
         串行流程极易整体超时；因此取资源/换链全部并发执行，
-        并在内部预算（_WEB_SEARCH_BUDGET）耗尽时返回已拿到的部分结果。
+        并在内部总预算（_WEB_SEARCH_TOTAL_BUDGET）耗尽时返回已拿到的部分结果。
         """
-        if not self._web_login():
+        # 总预算从登录前开始计算（35s 来源预算留余量），各环节共享剩余时间
+        deadline = time.monotonic() + _WEB_SEARCH_TOTAL_BUDGET
+        if not self._web_login(attempts=1):
             logger.warning("【TG115】聚影账号密码登录失败，跳过本次搜索")
             return []
         params: dict[str, Any] = {"q": keyword, "page": 1, "page_size": 24}
         web_type = _web_media_type(media_type)
         if web_type:
             params["type"] = web_type
-        status, data = self._web_get(_WEB_MOVIES_PATH, params)
+        status, data = self._web_get(
+            _WEB_MOVIES_PATH, params,
+            timeout=min(_WEB_TIMEOUT, max(8.0, deadline - time.monotonic())),
+            retry_on_401=False,
+        )
         if status != 200 or not isinstance(data, dict) or str(data.get("status") or "") != "success":
             self.last_error = self.last_error or "聚影网页搜索失败"
             logger.warning("【TG115】聚影网页搜索失败 HTTP %s", status)
@@ -524,7 +569,6 @@ class JuyingApi:
 
         # 预先取好 CSRF，避免并发线程同时写 cookie jar
         self._ensure_web_csrf()
-        deadline = time.monotonic() + _WEB_SEARCH_BUDGET
         hits: list[SiteHit] = []
         seen: set[str] = set()
         tried = len(targets)
