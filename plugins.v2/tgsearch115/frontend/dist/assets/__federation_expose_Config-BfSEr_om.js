@@ -108,7 +108,7 @@ const _hoisted_26 = {
 
 const {computed,onMounted,reactive,ref} = await importShared('vue');
 
-const CONFIG_VERSION = '4.12.2';
+const CONFIG_VERSION = '4.12.3';
 
 // 默认配置结构（与后端 _default_config 一致）
 
@@ -3186,6 +3186,6 @@ return (_ctx, _cache) => {
 }
 
 };
-const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-afcb113c"]]);
+const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-054c2e48"]]);
 
 export { Config as default };
