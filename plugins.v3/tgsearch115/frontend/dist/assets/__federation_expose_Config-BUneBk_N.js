@@ -108,7 +108,7 @@ const _hoisted_26 = {
 
 const {computed,onMounted,reactive,ref} = await importShared('vue');
 
-const CONFIG_VERSION = '4.12.4';
+const CONFIG_VERSION = '5.4.5';
 
 // 默认配置结构（与后端 _default_config 一致）
 
@@ -127,7 +127,7 @@ const emit = __emit;
 
 const pluginBase = computed(() => `plugin/${props.pluginId || 'TgSearch115'}`);
 
-// 配置界面显示的版本号（与 package.v2.json / plugin_version 保持一致）
+// 配置界面显示的版本号（与 package.v3.json / plugin_version 保持一致）
 const DEFAULTS = {
   enabled: false,
   p115_cookie: '',
@@ -277,6 +277,14 @@ const searched = ref(false);
 ref(3);
 ref(-1);  // 正在转存的结果索引（-1=无）
 // 观影连通检查
+/* 预算仅提供预设档位，避免误填过小/过大值 */
+const budgetOptions = [
+  { title: '自动（推荐）', value: 0 },
+  { title: '150 秒', value: 150 },
+  { title: '240 秒', value: 240 },
+  { title: '300 秒', value: 300 },
+];
+
 const siteChecking = ref(false);
 const offlineChecking = ref(false);
 const pansouChecking = ref(false);
@@ -2358,17 +2366,15 @@ return (_ctx, _cache) => {
                       md: "4"
                     }, {
                       default: _withCtx(() => [
-                        _createVNode(_component_v_text_field, {
+                        _createVNode(_component_v_select, {
                           modelValue: config.auto_search_budget_seconds,
                           "onUpdate:modelValue": _cache[53] || (_cache[53] = $event => ((config.auto_search_budget_seconds) = $event)),
                           modelModifiers: { number: true },
-                          label: "订阅搜索总预算（秒）",
-                          type: "number",
-                          min: "0",
-                          max: "1800",
+                          label: "订阅搜索总预算",
+                          items: budgetOptions,
                           variant: "outlined",
                           density: "compact",
-                          hint: "0=自动（PanSou 等待+90 秒）。订阅来源串行共享此预算，来源多或站点慢时建议设 180-300",
+                          hint: "订阅来源串行共享此预算；站点慢或来源多时可选更大值",
                           "persistent-hint": ""
                         }, null, 8, ["modelValue"])
                       ]),
@@ -3208,6 +3214,6 @@ return (_ctx, _cache) => {
 }
 
 };
-const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-f642af36"]]);
+const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-97bc5ffe"]]);
 
 export { Config as default };

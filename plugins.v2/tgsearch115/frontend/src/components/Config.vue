@@ -340,7 +340,7 @@
               <v-text-field v-model="config.pansou_proxy" label="PanSou 专用代理（可选）" placeholder="留空直连；填 mp 使用全局代理" variant="outlined" density="compact" hide-details />
             </v-col>
             <v-col cols="12" md="4">
-              <v-text-field v-model.number="config.auto_search_budget_seconds" label="订阅搜索总预算（秒）" type="number" min="0" max="1800" variant="outlined" density="compact" hint="0=自动（PanSou 等待+90 秒）。订阅来源串行共享此预算，来源多或站点慢时建议设 180-300" persistent-hint />
+              <v-select v-model.number="config.auto_search_budget_seconds" label="订阅搜索总预算" :items="budgetOptions" variant="outlined" density="compact" hint="订阅来源串行共享此预算；站点慢或来源多时可选更大值" persistent-hint />
             </v-col>
             <v-col cols="12">
               <v-text-field v-model="config.pansou_token" label="PanSou JWT Token（可选）" :type="showSecrets ? 'text' : 'password'" variant="outlined" density="compact" hide-details hint="仅在 PanSou 开启认证时填写；不会写入日志" persistent-hint />
@@ -600,7 +600,7 @@ const emit = defineEmits(['save', 'close'])
 const pluginBase = computed(() => `plugin/${props.pluginId || 'TgSearch115'}`)
 
 // 配置界面显示的版本号（与 package.v2.json / plugin_version 保持一致）
-const CONFIG_VERSION = '4.12.4'
+const CONFIG_VERSION = '4.12.5'
 
 // 默认配置结构（与后端 _default_config 一致）
 const DEFAULTS = {
@@ -752,6 +752,14 @@ const searched = ref(false)
 const displayLimit = ref(3)
 const transferringIndex = ref(-1)  // 正在转存的结果索引（-1=无）
 // 观影连通检查
+/* 预算仅提供预设档位，避免误填过小/过大值 */
+const budgetOptions = [
+  { title: '自动（推荐）', value: 0 },
+  { title: '150 秒', value: 150 },
+  { title: '240 秒', value: 240 },
+  { title: '300 秒', value: 300 },
+]
+
 const siteChecking = ref(false)
 const offlineChecking = ref(false)
 const pansouChecking = ref(false)
