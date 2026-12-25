@@ -592,6 +592,11 @@ class JuyingApi:
             # 不等待未完成线程（with 块会隐式 join，导致预算截断失效）
             ex.shutdown(wait=False, cancel_futures=True)
         self.last_result_count = len(hits)
+        if not hits:
+            # 给出有信息量的原因：区分「站点响应慢」与「站内确实无资源」
+            self.last_error = self.last_error or (
+                f"命中影片 {len(done)}/{tried} 部但未取到资源（站点响应慢或站内无资源）"
+            )
         logger.info(
             "【TG115】聚影网页搜索完成 命中影片=%s/%s 资源=%s", len(done), tried, len(hits)
         )
