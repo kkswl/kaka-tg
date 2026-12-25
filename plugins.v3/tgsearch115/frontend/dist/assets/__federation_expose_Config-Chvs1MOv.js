@@ -102,7 +102,7 @@ const _hoisted_20 = {
 
 const {computed,onMounted,reactive,ref} = await importShared('vue');
 
-const CONFIG_VERSION = '4.10.1';
+const CONFIG_VERSION = '5.2.2';
 
 // 默认配置结构（与后端 _default_config 一致）
 
@@ -121,7 +121,7 @@ const emit = __emit;
 
 const pluginBase = computed(() => `plugin/${props.pluginId || 'TgSearch115'}`);
 
-// 配置界面显示的版本号（与 package.v2.json / plugin_version 保持一致）
+// 配置界面显示的版本号（与 package.v3.json / plugin_version 保持一致）
 const DEFAULTS = {
   enabled: false,
   p115_cookie: '',
@@ -2999,6 +2999,6 @@ return (_ctx, _cache) => {
 }
 
 };
-const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-6653640c"]]);
+const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-c0b2e08a"]]);
 
 export { Config as default };
