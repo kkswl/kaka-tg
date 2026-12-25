@@ -249,7 +249,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "4.8.35"
+    plugin_version = "4.9.0"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -294,6 +294,8 @@ class TgSearch115(_PluginBase):
     _auto_finish = True  # True=插件直接标记完成(不用MP整理); False=只阻断搜索让MP自己整理
     _site_enabled = False
     _site_app_auth = ""
+    _site_username = ""
+    _site_password = ""
     _site_magnet_priority = True
     _periodic_enabled = True
     _period_hours = 2
@@ -508,6 +510,10 @@ class TgSearch115(_PluginBase):
         # 观影爬虫（PoW + 搜索 + 全网盘提取；115 分享和确认后的磁力可自动处理）
         self._site_enabled = self._to_bool(config.get("site_enabled"), False)
         self._site_app_auth = config.get("site_app_auth") or ""
+        # 观影账号密码登录（推荐，参照 pansou gying 插件的成熟方式）：
+        # cookie 掉线时自动用账号密码重登，不再依赖人工更新 app_auth
+        self._site_username = str(config.get("site_username") or "").strip()
+        self._site_password = str(config.get("site_password") or "").strip()
         self._site_magnet_priority = self._to_bool(
             config.get("site_magnet_priority"), True
         )
@@ -517,7 +523,9 @@ class TgSearch115(_PluginBase):
         sp = (config.get("site_proxy") or "").strip()
         self._site_proxy = _proxy if sp == 'proxy' else (None if not sp or sp == 'direct' else sp)
         self._site_domain = (config.get("site_domain") or "").strip()  # 观影域名（换域名时改这里）
-        if self._site_enabled and self._site_app_auth:
+        if self._site_enabled and (
+            (self._site_username and self._site_password) or self._site_app_auth
+        ):
             site_delay_min = self._safe_float(config.get("site_detail_delay_min"), 1.5)
             site_delay_max = max(
                 site_delay_min, self._safe_float(config.get("site_detail_delay_max"), 3.0)
@@ -527,6 +535,8 @@ class TgSearch115(_PluginBase):
                 proxy=self._site_proxy,
                 site_base=self._site_domain,
                 detail_delay=(site_delay_min, site_delay_max),
+                username=self._site_username,
+                password=self._site_password,
             )
         else:
             self._site_scraper = None
@@ -752,10 +762,10 @@ class TgSearch115(_PluginBase):
             {
                 "path": "/check_site",
                 "endpoint": self.__check_site_api,
-                "methods": ["GET"],
+                "methods": ["POST"],
                 "auth": "bear",
                 "summary": "检查观影连通性与登录态",
-                "description": "解 PoW + 试搜，验证 app_auth 是否有效",
+                "description": "解 PoW + 试搜，验证账号密码或 app_auth 是否有效；凭据仅放请求体，不进 URL",
             },
             {
                 "path": "/check_juying",
@@ -4078,7 +4088,7 @@ class TgSearch115(_PluginBase):
             # app_auth 失效提示（观影搜不到资源时给出明确原因）
             warning = ""
             if self._site_scraper and not getattr(self._site_scraper, "app_auth_valid", True):
-                warning = "观影 app_auth 已失效，请在「观影」Tab 更新 app_auth 后重试"
+                warning = "观影登录态失效且账号密码重登未通过，请在「观影」Tab 检查用户名密码后重试"
             elif (src in ("all", "site") and self._site_scraper
                   and getattr(self._site_scraper, "last_detail_error", "")):
                 warning = f"观影详情获取失败：{self._site_scraper.last_detail_error}"
@@ -4195,24 +4205,31 @@ class TgSearch115(_PluginBase):
             logger.error(f"【TG115】验证 Cookie 异常: {e}")
             return JSONResponse({"success": False, "valid": False, "message": f"验证失败: {e}"})
 
-    def __check_site_api(self, app_auth: str = "", site_domain: str = ""):
-        """GET /check_site?app_auth=...&site_domain=...：检查观影 PoW + app_auth 登录态。
+    def __check_site_api(self, payload: dict = Body(default=None)):  # noqa: B008
+        """POST /check_site：检查观影 PoW + 登录态。
 
-        传 ``app_auth``/``site_domain`` 则测**当前输入**（无需先保存），否则测已保存配置。
+        请求体传 ``app_auth``/``username``/``password``/``site_domain`` 则测**当前输入**
+        （无需先保存），否则测已保存配置。凭据仅放请求体，不进 URL（与 check_juying 一致）。
         """
         from starlette.responses import JSONResponse
-        auth = (app_auth or "").strip()
-        dom = (site_domain or "").strip() or self._site_domain
-        if auth:
-            # 临时 scraper 测当前输入的 app_auth（不依赖保存），从配置读取 site_proxy
+        payload = payload if isinstance(payload, dict) else {}
+        auth = str(payload.get("app_auth") or "").strip()
+        user = str(payload.get("username") or "").strip()
+        pwd = str(payload.get("password") or "").strip()
+        dom = str(payload.get("site_domain") or "").strip() or self._site_domain
+        if auth or (user and pwd):
+            # 临时 scraper 测当前输入（不依赖保存），从配置读取 site_proxy
             _cfg = self.get_data(CONFIG_KEY) or {}
             sp = (_cfg.get("site_proxy") or "").strip()
             proxy = None if sp == 'direct' else (sp or None)
-            scraper = FilejinScraper(app_auth=auth, proxy=proxy, site_base=dom)
+            scraper = FilejinScraper(
+                app_auth=auth, proxy=proxy, site_base=dom,
+                username=user, password=pwd,
+            )
             ok, msg = scraper.check()
             return JSONResponse({"success": ok, "message": msg})
         if not self._site_scraper:
-            return JSONResponse({"success": False, "message": "观影未启用或未配置 app_auth"})
+            return JSONResponse({"success": False, "message": "观影未启用或未配置账号密码/app_auth"})
         ok, msg = self._site_scraper.check()
         return JSONResponse({"success": ok, "message": msg})
 
@@ -4315,6 +4332,8 @@ class TgSearch115(_PluginBase):
             "wait_for_mp_organize": True,
             "site_enabled": False,
             "site_app_auth": "",
+            "site_username": "",
+            "site_password": "",
             "site_magnet_priority": True,
             "site_proxy": "",
             "site_domain": "",

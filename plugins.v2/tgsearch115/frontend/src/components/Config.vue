@@ -261,7 +261,7 @@
         <!-- ============ Tab：观影 ============ -->
         <v-window-item value="site" class="pa-4">
           <div class="section-label mb-2">观影站点</div>
-          <div class="text-caption text-medium-emphasis mb-3">PoW 验证与全网盘资源搜索。</div>
+          <div class="text-caption text-medium-emphasis mb-3">账号密码登录（掉线自动重登）+ PoW 验证 + 全网盘资源搜索。</div>
           <v-row>
             <v-col cols="12" md="6" class="d-flex align-center">
               <div class="mr-2">
@@ -285,8 +285,14 @@
             <v-col cols="12">
               <v-text-field v-model="config.site_domain" label="观影站点域名" placeholder="https://www.xn--wcv59z.com" variant="outlined" density="compact" hide-details hint="观影站换域名时填这里；留空用默认 xn--wcv59z.com" persistent-hint />
             </v-col>
+            <v-col cols="12" md="6">
+              <v-text-field v-model="config.site_username" label="观影用户名（推荐）" autocomplete="off" variant="outlined" density="compact" hide-details hint="填账号密码即可，cookie 掉线自动重登，无需再手动抓 app_auth" persistent-hint />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-text-field v-model="config.site_password" label="观影密码（推荐）" :type="showSecrets ? 'text' : 'password'" autocomplete="new-password" variant="outlined" density="compact" hide-details hint="与用户名配套填写；登录后 cookie 失效会自动重新登录" persistent-hint />
+            </v-col>
             <v-col cols="12">
-              <v-text-field v-model="config.site_app_auth" label="观影 app_auth Cookie" variant="outlined" density="compact" hide-details hint="登录站点后从浏览器 Cookie 取 app_auth 值" persistent-hint />
+              <v-text-field v-model="config.site_app_auth" label="观影 app_auth Cookie（可选降级）" :type="showSecrets ? 'text' : 'password'" variant="outlined" density="compact" hide-details hint="推荐用上面的账号密码方式；仅在不想存密码时才从浏览器 Cookie 取 app_auth 值，失效需手动更新" persistent-hint />
             </v-col>
             <v-col cols="12">
               <v-text-field v-model="config.site_proxy" label="观影代理设置（留空为直连）" variant="outlined" density="compact" hide-details hint="观影站不允许使用翻墙代理，所以默认强制直连飞牛网络（不受 MP 全局代理影响）。如果有特殊需求可填特定代理 URL；填 proxy 强制跟随全局" persistent-hint />
@@ -570,6 +576,8 @@ const DEFAULTS = {
   wait_for_mp_organize: true,
   site_enabled: false,
   site_app_auth: '',
+  site_username: '',
+  site_password: '',
   site_magnet_priority: true,
   site_proxy: '',
   site_domain: '',
@@ -940,12 +948,22 @@ function copyLink(r) {
   snack('已复制链接' + (r.receive_code ? '与提取码' : ''))
 }
 async function checkSite() {
+  const user = (config.site_username || '').trim()
+  const pwd = (config.site_password || '').trim()
   const auth = (config.site_app_auth || '').trim()
-  if (!auth) { snack('请先填 app_auth', 'warning'); return }
+  if (!(user && pwd) && !auth) {
+    snack('请先填观影用户名和密码（或可选的 app_auth）', 'warning')
+    return
+  }
   siteChecking.value = true
-  // 直接传当前输入的 app_auth + 域名 测试，不保存、不涉及 115
-  const dom = encodeURIComponent((config.site_domain || '').trim())
-  const res = await apiGet('/check_site?app_auth=' + encodeURIComponent(auth) + (dom ? '&site_domain=' + dom : ''))
+  // 直接传当前输入的 账号密码/app_auth + 域名 测试，不保存、不涉及 115；
+  // 凭据走 POST 请求体，不进 URL（与 check_juying 一致）
+  const res = await apiPost('/check_site', {
+    username: user,
+    password: pwd,
+    app_auth: auth,
+    site_domain: (config.site_domain || '').trim(),
+  })
   siteChecking.value = false
   snack((res && res.message) || '检查失败', (res && res.success) ? 'success' : 'error')
 }

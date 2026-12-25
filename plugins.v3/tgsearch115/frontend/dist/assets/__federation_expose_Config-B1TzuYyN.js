@@ -156,6 +156,8 @@ const DEFAULTS = {
   wait_for_mp_organize: true,
   site_enabled: false,
   site_app_auth: '',
+  site_username: '',
+  site_password: '',
   site_magnet_priority: true,
   site_proxy: '',
   site_domain: '',
@@ -500,12 +502,22 @@ async function doTransfer() {
   }
 }
 async function checkSite() {
+  const user = (config.site_username || '').trim();
+  const pwd = (config.site_password || '').trim();
   const auth = (config.site_app_auth || '').trim();
-  if (!auth) { snack('请先填 app_auth', 'warning'); return }
+  if (!(user && pwd) && !auth) {
+    snack('请先填观影用户名和密码（或可选的 app_auth）', 'warning');
+    return
+  }
   siteChecking.value = true;
-  // 直接传当前输入的 app_auth + 域名 测试，不保存、不涉及 115
-  const dom = encodeURIComponent((config.site_domain || '').trim());
-  const res = await apiGet('/check_site?app_auth=' + encodeURIComponent(auth) + (dom ? '&site_domain=' + dom : ''));
+  // 直接传当前输入的 账号密码/app_auth + 域名 测试，不保存、不涉及 115；
+  // 凭据走 POST 请求体，不进 URL（与 check_juying 一致）
+  const res = await apiPost('/check_site', {
+    username: user,
+    password: pwd,
+    app_auth: auth,
+    site_domain: (config.site_domain || '').trim(),
+  });
   siteChecking.value = false;
   snack((res && res.message) || '检查失败', (res && res.success) ? 'success' : 'error');
 }
@@ -801,7 +813,7 @@ return (_ctx, _cache) => {
               color: "primary",
               class: "mr-2"
             }),
-            _cache[75] || (_cache[75] = _createElementVNode("span", { class: "text-subtitle-1 font-weight-bold" }, "115 网盘登录", -1)),
+            _cache[77] || (_cache[77] = _createElementVNode("span", { class: "text-subtitle-1 font-weight-bold" }, "115 网盘登录", -1)),
             _createVNode(_component_v_switch, {
               modelValue: config.enabled,
               "onUpdate:modelValue": _cache[0] || (_cache[0] = $event => ((config.enabled) = $event)),
@@ -833,7 +845,7 @@ return (_ctx, _cache) => {
                   onClick: verifyCookie,
                   class: "ml-1"
                 }, {
-                  default: _withCtx(() => [...(_cache[73] || (_cache[73] = [
+                  default: _withCtx(() => [...(_cache[75] || (_cache[75] = [
                     _createTextVNode("验证", -1)
                   ]))]),
                   _: 1
@@ -853,7 +865,7 @@ return (_ctx, _cache) => {
                   activator: "parent",
                   location: "top"
                 }, {
-                  default: _withCtx(() => [...(_cache[74] || (_cache[74] = [
+                  default: _withCtx(() => [...(_cache[76] || (_cache[76] = [
                     _createTextVNode("关闭", -1)
                   ]))]),
                   _: 1
@@ -902,7 +914,7 @@ return (_ctx, _cache) => {
                       "prepend-icon": "mdi-content-save",
                       onClick: saveAll
                     }, {
-                      default: _withCtx(() => [...(_cache[76] || (_cache[76] = [
+                      default: _withCtx(() => [...(_cache[78] || (_cache[78] = [
                         _createTextVNode("保存凭证", -1)
                       ]))]),
                       _: 1
@@ -913,7 +925,7 @@ return (_ctx, _cache) => {
                       "prepend-icon": "mdi-qrcode-scan",
                       onClick: openQrcode
                     }, {
-                      default: _withCtx(() => [...(_cache[77] || (_cache[77] = [
+                      default: _withCtx(() => [...(_cache[79] || (_cache[79] = [
                         _createTextVNode("扫码登录", -1)
                       ]))]),
                       _: 1
@@ -952,7 +964,7 @@ return (_ctx, _cache) => {
                       "prepend-icon": "mdi-folder-open",
                       onClick: _cache[4] || (_cache[4] = $event => (openDirBrowser('target')))
                     }, {
-                      default: _withCtx(() => [...(_cache[78] || (_cache[78] = [
+                      default: _withCtx(() => [...(_cache[80] || (_cache[80] = [
                         _createTextVNode("选择目录", -1)
                       ]))]),
                       _: 1
@@ -987,7 +999,7 @@ return (_ctx, _cache) => {
               value: "transfer",
               "prepend-icon": "mdi-cloud-download-outline"
             }, {
-              default: _withCtx(() => [...(_cache[79] || (_cache[79] = [
+              default: _withCtx(() => [...(_cache[81] || (_cache[81] = [
                 _createTextVNode("手动转存", -1)
               ]))]),
               _: 1
@@ -996,7 +1008,7 @@ return (_ctx, _cache) => {
               value: "channel",
               "prepend-icon": "mdi-bullhorn-outline"
             }, {
-              default: _withCtx(() => [...(_cache[80] || (_cache[80] = [
+              default: _withCtx(() => [...(_cache[82] || (_cache[82] = [
                 _createTextVNode("TG 频道模块", -1)
               ]))]),
               _: 1
@@ -1005,7 +1017,7 @@ return (_ctx, _cache) => {
               value: "site",
               "prepend-icon": "mdi-movie-search-outline"
             }, {
-              default: _withCtx(() => [...(_cache[81] || (_cache[81] = [
+              default: _withCtx(() => [...(_cache[83] || (_cache[83] = [
                 _createTextVNode("观影", -1)
               ]))]),
               _: 1
@@ -1014,7 +1026,7 @@ return (_ctx, _cache) => {
               value: "pansou",
               "prepend-icon": "mdi-database-search-outline"
             }, {
-              default: _withCtx(() => [...(_cache[82] || (_cache[82] = [
+              default: _withCtx(() => [...(_cache[84] || (_cache[84] = [
                 _createTextVNode("PanSou", -1)
               ]))]),
               _: 1
@@ -1023,7 +1035,7 @@ return (_ctx, _cache) => {
               value: "juying",
               "prepend-icon": "mdi-api"
             }, {
-              default: _withCtx(() => [...(_cache[83] || (_cache[83] = [
+              default: _withCtx(() => [...(_cache[85] || (_cache[85] = [
                 _createTextVNode("聚影", -1)
               ]))]),
               _: 1
@@ -1032,7 +1044,7 @@ return (_ctx, _cache) => {
               value: "settings",
               "prepend-icon": "mdi-cog-outline"
             }, {
-              default: _withCtx(() => [...(_cache[84] || (_cache[84] = [
+              default: _withCtx(() => [...(_cache[86] || (_cache[86] = [
                 _createTextVNode("插件设置", -1)
               ]))]),
               _: 1
@@ -1043,7 +1055,7 @@ return (_ctx, _cache) => {
         _createVNode(_component_v_divider),
         _createVNode(_component_v_window, {
           modelValue: activeTab.value,
-          "onUpdate:modelValue": _cache[60] || (_cache[60] = $event => ((activeTab).value = $event))
+          "onUpdate:modelValue": _cache[62] || (_cache[62] = $event => ((activeTab).value = $event))
         }, {
           default: _withCtx(() => [
             _createVNode(_component_v_window_item, {
@@ -1051,7 +1063,7 @@ return (_ctx, _cache) => {
               class: "pa-4"
             }, {
               default: _withCtx(() => [
-                _cache[87] || (_cache[87] = _createElementVNode("div", { class: "section-label mb-2" }, "手动转存 115 资源", -1)),
+                _cache[89] || (_cache[89] = _createElementVNode("div", { class: "section-label mb-2" }, "手动转存 115 资源", -1)),
                 _createVNode(_component_v_text_field, {
                   modelValue: transferUrl.value,
                   "onUpdate:modelValue": _cache[6] || (_cache[6] = $event => ((transferUrl).value = $event)),
@@ -1086,7 +1098,7 @@ return (_ctx, _cache) => {
                     "prepend-icon": "mdi-cloud-download",
                     onClick: doTransfer
                   }, {
-                    default: _withCtx(() => [...(_cache[85] || (_cache[85] = [
+                    default: _withCtx(() => [...(_cache[87] || (_cache[87] = [
                       _createTextVNode("转存", -1)
                     ]))]),
                     _: 1
@@ -1096,7 +1108,7 @@ return (_ctx, _cache) => {
                     "prepend-icon": "mdi-folder-open",
                     onClick: _cache[8] || (_cache[8] = $event => (openDirBrowser('transfer')))
                   }, {
-                    default: _withCtx(() => [...(_cache[86] || (_cache[86] = [
+                    default: _withCtx(() => [...(_cache[88] || (_cache[88] = [
                       _createTextVNode("选择目录", -1)
                     ]))]),
                     _: 1
@@ -1120,7 +1132,7 @@ return (_ctx, _cache) => {
             }, {
               default: _withCtx(() => [
                 _createElementVNode("div", _hoisted_4, [
-                  _cache[88] || (_cache[88] = _createElementVNode("div", null, [
+                  _cache[90] || (_cache[90] = _createElementVNode("div", null, [
                     _createElementVNode("div", { class: "section-label" }, "启用 TG 频道搜索"),
                     _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "同时控制自动订阅和手动搜索，PanSou 不受影响")
                   ], -1)),
@@ -1134,7 +1146,7 @@ return (_ctx, _cache) => {
                   }, null, 8, ["modelValue"])
                 ]),
                 _createVNode(_component_v_divider, { class: "mb-4" }),
-                _cache[96] || (_cache[96] = _createElementVNode("div", { class: "section-label mb-2" }, "添加频道", -1)),
+                _cache[98] || (_cache[98] = _createElementVNode("div", { class: "section-label mb-2" }, "添加频道", -1)),
                 _createVNode(_component_v_card, {
                   variant: "tonal",
                   color: "primary",
@@ -1191,7 +1203,7 @@ return (_ctx, _cache) => {
                                   "prepend-icon": "mdi-plus",
                                   onClick: addChannel
                                 }, {
-                                  default: _withCtx(() => [...(_cache[89] || (_cache[89] = [
+                                  default: _withCtx(() => [...(_cache[91] || (_cache[91] = [
                                     _createTextVNode("保存 / 添加", -1)
                                   ]))]),
                                   _: 1
@@ -1209,7 +1221,7 @@ return (_ctx, _cache) => {
                   _: 1
                 }),
                 _createElementVNode("div", _hoisted_5, [
-                  _cache[93] || (_cache[93] = _createElementVNode("span", { class: "section-label" }, "已添加频道", -1)),
+                  _cache[95] || (_cache[95] = _createElementVNode("span", { class: "section-label" }, "已添加频道", -1)),
                   _createVNode(_component_v_chip, {
                     size: "small",
                     variant: "tonal"
@@ -1250,7 +1262,7 @@ return (_ctx, _cache) => {
                           variant: "text",
                           onClick: exitSelectMode
                         }, {
-                          default: _withCtx(() => [...(_cache[90] || (_cache[90] = [
+                          default: _withCtx(() => [...(_cache[92] || (_cache[92] = [
                             _createTextVNode("退出选择", -1)
                           ]))]),
                           _: 1
@@ -1263,7 +1275,7 @@ return (_ctx, _cache) => {
                           "prepend-icon": "mdi-checkbox-multiple-marked-outline",
                           onClick: enterSelectMode
                         }, {
-                          default: _withCtx(() => [...(_cache[91] || (_cache[91] = [
+                          default: _withCtx(() => [...(_cache[93] || (_cache[93] = [
                             _createTextVNode("批量删除", -1)
                           ]))]),
                           _: 1
@@ -1274,7 +1286,7 @@ return (_ctx, _cache) => {
                           "prepend-icon": "mdi-import",
                           onClick: openImport
                         }, {
-                          default: _withCtx(() => [...(_cache[92] || (_cache[92] = [
+                          default: _withCtx(() => [...(_cache[94] || (_cache[94] = [
                             _createTextVNode("批量导入", -1)
                           ]))]),
                           _: 1
@@ -1326,7 +1338,7 @@ return (_ctx, _cache) => {
                                         activator: "parent",
                                         location: "top"
                                       }, {
-                                        default: _withCtx(() => [...(_cache[94] || (_cache[94] = [
+                                        default: _withCtx(() => [...(_cache[96] || (_cache[96] = [
                                           _createTextVNode("删除", -1)
                                         ]))]),
                                         _: 1
@@ -1347,7 +1359,7 @@ return (_ctx, _cache) => {
                         size: "48",
                         class: "mb-2"
                       }),
-                      _cache[95] || (_cache[95] = _createElementVNode("div", { class: "text-body-2" }, "暂未添加任何 TG 频道", -1))
+                      _cache[97] || (_cache[97] = _createElementVNode("div", { class: "text-body-2" }, "暂未添加任何 TG 频道", -1))
                     ]))
               ]),
               _: 1
@@ -1358,7 +1370,7 @@ return (_ctx, _cache) => {
             }, {
               default: _withCtx(() => [
                 _createVNode(_component_v_divider, { class: "mb-4" }),
-                _cache[114] || (_cache[114] = _createElementVNode("div", { class: "config-section-title" }, "插件基础设置", -1)),
+                _cache[116] || (_cache[116] = _createElementVNode("div", { class: "config-section-title" }, "插件基础设置", -1)),
                 _createVNode(_component_v_row, { class: "config-grid" }, {
                   default: _withCtx(() => [
                     _createVNode(_component_v_col, {
@@ -1367,7 +1379,7 @@ return (_ctx, _cache) => {
                       class: "config-switch-row"
                     }, {
                       default: _withCtx(() => [
-                        _cache[97] || (_cache[97] = _createElementVNode("div", { class: "config-field-copy" }, [
+                        _cache[99] || (_cache[99] = _createElementVNode("div", { class: "config-field-copy" }, [
                           _createElementVNode("div", { class: "text-subtitle-2" }, "插件直接标记完成"),
                           _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "开启=转存后插件直接标记订阅完成（不用MP整理115）；关闭=只阻断搜索，让MP整理115资源后自己完成")
                         ], -1)),
@@ -1389,7 +1401,7 @@ return (_ctx, _cache) => {
                       class: "d-flex align-center"
                     }, {
                       default: _withCtx(() => [
-                        _cache[98] || (_cache[98] = _createElementVNode("div", { class: "mr-2" }, [
+                        _cache[100] || (_cache[100] = _createElementVNode("div", { class: "mr-2" }, [
                           _createElementVNode("div", { class: "text-subtitle-2" }, "MP 过滤规则组二次匹配"),
                           _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "复用 MoviePilot 订阅过滤规则组")
                         ], -1)),
@@ -1405,7 +1417,7 @@ return (_ctx, _cache) => {
                       _: 1
                     }),
                     _createVNode(_component_v_col, { cols: "12" }, {
-                      default: _withCtx(() => [...(_cache[99] || (_cache[99] = [
+                      default: _withCtx(() => [...(_cache[101] || (_cache[101] = [
                         _createElementVNode("div", { class: "config-section-title" }, "115 基础配置", -1)
                       ]))]),
                       _: 1
@@ -1468,7 +1480,7 @@ return (_ctx, _cache) => {
                       _: 1
                     }),
                     _createVNode(_component_v_col, { cols: "12" }, {
-                      default: _withCtx(() => [...(_cache[100] || (_cache[100] = [
+                      default: _withCtx(() => [...(_cache[102] || (_cache[102] = [
                         _createElementVNode("div", { class: "config-section-title" }, "115 磁力离线配置", -1)
                       ]))]),
                       _: 1
@@ -1478,7 +1490,7 @@ return (_ctx, _cache) => {
                       class: "config-switch-row"
                     }, {
                       default: _withCtx(() => [
-                        _cache[101] || (_cache[101] = _createElementVNode("div", { class: "config-field-copy" }, [
+                        _cache[103] || (_cache[103] = _createElementVNode("div", { class: "config-field-copy" }, [
                           _createElementVNode("div", { class: "text-subtitle-2" }, "完整磁力优先离线到 115"),
                           _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "先用 MP 规则与媒体 ID 确认；仅自动处理中字 1080P/4K 磁力，统一使用插件内置 115")
                         ], -1)),
@@ -1504,7 +1516,7 @@ return (_ctx, _cache) => {
                           loading: offlineChecking.value,
                           onClick: check115Offline
                         }, {
-                          default: _withCtx(() => [...(_cache[102] || (_cache[102] = [
+                          default: _withCtx(() => [...(_cache[104] || (_cache[104] = [
                             _createTextVNode("检查 115 离线", -1)
                           ]))]),
                           _: 1
@@ -1517,7 +1529,7 @@ return (_ctx, _cache) => {
                       class: "config-switch-row"
                     }, {
                       default: _withCtx(() => [
-                        _cache[103] || (_cache[103] = _createElementVNode("div", { class: "config-field-copy" }, [
+                        _cache[105] || (_cache[105] = _createElementVNode("div", { class: "config-field-copy" }, [
                           _createElementVNode("div", { class: "text-subtitle-2" }, "等待 MoviePilot 整理完成"),
                           _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "115 下载完成后仍等待 MP 整理历史确认，不提前发送完成通知")
                         ], -1)),
@@ -1536,7 +1548,7 @@ return (_ctx, _cache) => {
                       class: "config-switch-row"
                     }, {
                       default: _withCtx(() => [
-                        _cache[104] || (_cache[104] = _createElementVNode("span", { class: "text-body-2" }, "允许详情页手动取消 115 直接任务", -1)),
+                        _cache[106] || (_cache[106] = _createElementVNode("span", { class: "text-body-2" }, "允许详情页手动取消 115 直接任务", -1)),
                         _createVNode(_component_v_switch, {
                           modelValue: config.offline_allow_cancel,
                           "onUpdate:modelValue": _cache[19] || (_cache[19] = $event => ((config.offline_allow_cancel) = $event)),
@@ -1548,7 +1560,7 @@ return (_ctx, _cache) => {
                       _: 1
                     }),
                     _createVNode(_component_v_col, { cols: "12" }, {
-                      default: _withCtx(() => [...(_cache[105] || (_cache[105] = [
+                      default: _withCtx(() => [...(_cache[107] || (_cache[107] = [
                         _createElementVNode("div", { class: "config-section-title" }, "磁力候选轮换配置", -1)
                       ]))]),
                       _: 1
@@ -1558,7 +1570,7 @@ return (_ctx, _cache) => {
                       class: "config-switch-row"
                     }, {
                       default: _withCtx(() => [
-                        _cache[106] || (_cache[106] = _createElementVNode("div", { class: "config-field-copy" }, [
+                        _cache[108] || (_cache[108] = _createElementVNode("div", { class: "config-field-copy" }, [
                           _createElementVNode("div", { class: "text-subtitle-2" }, "启用磁力候选轮换"),
                           _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "当前磁力失败、取消或无资源时自动尝试下一条候选")
                         ], -1)),
@@ -1654,7 +1666,7 @@ return (_ctx, _cache) => {
                       class: "config-switch-row"
                     }, {
                       default: _withCtx(() => [
-                        _cache[107] || (_cache[107] = _createElementVNode("span", { class: "text-body-2" }, "取消后自动切换", -1)),
+                        _cache[109] || (_cache[109] = _createElementVNode("span", { class: "text-body-2" }, "取消后自动切换", -1)),
                         _createVNode(_component_v_switch, {
                           modelValue: config.magnet_cancel_failover,
                           "onUpdate:modelValue": _cache[25] || (_cache[25] = $event => ((config.magnet_cancel_failover) = $event)),
@@ -1671,7 +1683,7 @@ return (_ctx, _cache) => {
                       class: "config-switch-row"
                     }, {
                       default: _withCtx(() => [
-                        _cache[108] || (_cache[108] = _createElementVNode("span", { class: "text-body-2" }, "候选耗尽后回退 MP", -1)),
+                        _cache[110] || (_cache[110] = _createElementVNode("span", { class: "text-body-2" }, "候选耗尽后回退 MP", -1)),
                         _createVNode(_component_v_switch, {
                           modelValue: config.magnet_fallback_enabled,
                           "onUpdate:modelValue": _cache[26] || (_cache[26] = $event => ((config.magnet_fallback_enabled) = $event)),
@@ -1683,7 +1695,7 @@ return (_ctx, _cache) => {
                       _: 1
                     }),
                     _createVNode(_component_v_col, { cols: "12" }, {
-                      default: _withCtx(() => [...(_cache[109] || (_cache[109] = [
+                      default: _withCtx(() => [...(_cache[111] || (_cache[111] = [
                         _createElementVNode("div", { class: "config-section-title" }, "搜索与来源设置", -1)
                       ]))]),
                       _: 1
@@ -1694,7 +1706,7 @@ return (_ctx, _cache) => {
                       class: "config-switch-row"
                     }, {
                       default: _withCtx(() => [
-                        _cache[110] || (_cache[110] = _createElementVNode("span", { class: "text-body-2" }, "周期搜索 MP 活动订阅", -1)),
+                        _cache[112] || (_cache[112] = _createElementVNode("span", { class: "text-body-2" }, "周期搜索 MP 活动订阅", -1)),
                         _createVNode(_component_v_switch, {
                           modelValue: config.periodic_enabled,
                           "onUpdate:modelValue": _cache[27] || (_cache[27] = $event => ((config.periodic_enabled) = $event)),
@@ -1893,7 +1905,7 @@ return (_ctx, _cache) => {
                       class: "config-switch-row"
                     }, {
                       default: _withCtx(() => [
-                        _cache[111] || (_cache[111] = _createElementVNode("span", { class: "text-body-2" }, "转存成功通知", -1)),
+                        _cache[113] || (_cache[113] = _createElementVNode("span", { class: "text-body-2" }, "转存成功通知", -1)),
                         _createVNode(_component_v_switch, {
                           modelValue: config.notify_success,
                           "onUpdate:modelValue": _cache[38] || (_cache[38] = $event => ((config.notify_success) = $event)),
@@ -1910,7 +1922,7 @@ return (_ctx, _cache) => {
                       class: "config-switch-row"
                     }, {
                       default: _withCtx(() => [
-                        _cache[112] || (_cache[112] = _createElementVNode("span", { class: "text-body-2" }, "未命中通知", -1)),
+                        _cache[114] || (_cache[114] = _createElementVNode("span", { class: "text-body-2" }, "未命中通知", -1)),
                         _createVNode(_component_v_switch, {
                           modelValue: config.notify_fail,
                           "onUpdate:modelValue": _cache[39] || (_cache[39] = $event => ((config.notify_fail) = $event)),
@@ -1927,7 +1939,7 @@ return (_ctx, _cache) => {
                       class: "config-switch-row"
                     }, {
                       default: _withCtx(() => [
-                        _cache[113] || (_cache[113] = _createElementVNode("span", { class: "text-body-2" }, "详细资源搜索通知", -1)),
+                        _cache[115] || (_cache[115] = _createElementVNode("span", { class: "text-body-2" }, "详细资源搜索通知", -1)),
                         _createVNode(_component_v_switch, {
                           modelValue: config.search_detail_notify,
                           "onUpdate:modelValue": _cache[40] || (_cache[40] = $event => ((config.search_detail_notify) = $event)),
@@ -1949,8 +1961,8 @@ return (_ctx, _cache) => {
               class: "pa-4"
             }, {
               default: _withCtx(() => [
-                _cache[117] || (_cache[117] = _createElementVNode("div", { class: "section-label mb-2" }, "观影站点", -1)),
-                _cache[118] || (_cache[118] = _createElementVNode("div", { class: "text-caption text-medium-emphasis mb-3" }, "PoW 验证与全网盘资源搜索。", -1)),
+                _cache[119] || (_cache[119] = _createElementVNode("div", { class: "section-label mb-2" }, "观影站点", -1)),
+                _cache[120] || (_cache[120] = _createElementVNode("div", { class: "text-caption text-medium-emphasis mb-3" }, "账号密码登录（掉线自动重登）+ PoW 验证 + 全网盘资源搜索。", -1)),
                 _createVNode(_component_v_row, null, {
                   default: _withCtx(() => [
                     _createVNode(_component_v_col, {
@@ -1959,7 +1971,7 @@ return (_ctx, _cache) => {
                       class: "d-flex align-center"
                     }, {
                       default: _withCtx(() => [
-                        _cache[115] || (_cache[115] = _createElementVNode("div", { class: "mr-2" }, [
+                        _cache[117] || (_cache[117] = _createElementVNode("div", { class: "mr-2" }, [
                           _createElementVNode("div", { class: "text-subtitle-2" }, "启用观影"),
                           _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "搜索时同时查该站")
                         ], -1)),
@@ -1987,7 +1999,7 @@ return (_ctx, _cache) => {
                           loading: siteChecking.value,
                           onClick: checkSite
                         }, {
-                          default: _withCtx(() => [...(_cache[116] || (_cache[116] = [
+                          default: _withCtx(() => [...(_cache[118] || (_cache[118] = [
                             _createTextVNode("测试连通", -1)
                           ]))]),
                           _: 1
@@ -2049,18 +2061,58 @@ return (_ctx, _cache) => {
                       ]),
                       _: 1
                     }),
+                    _createVNode(_component_v_col, {
+                      cols: "12",
+                      md: "6"
+                    }, {
+                      default: _withCtx(() => [
+                        _createVNode(_component_v_text_field, {
+                          modelValue: config.site_username,
+                          "onUpdate:modelValue": _cache[45] || (_cache[45] = $event => ((config.site_username) = $event)),
+                          label: "观影用户名（推荐）",
+                          autocomplete: "off",
+                          variant: "outlined",
+                          density: "compact",
+                          "hide-details": "",
+                          hint: "填账号密码即可，cookie 掉线自动重登，无需再手动抓 app_auth",
+                          "persistent-hint": ""
+                        }, null, 8, ["modelValue"])
+                      ]),
+                      _: 1
+                    }),
+                    _createVNode(_component_v_col, {
+                      cols: "12",
+                      md: "6"
+                    }, {
+                      default: _withCtx(() => [
+                        _createVNode(_component_v_text_field, {
+                          modelValue: config.site_password,
+                          "onUpdate:modelValue": _cache[46] || (_cache[46] = $event => ((config.site_password) = $event)),
+                          label: "观影密码（推荐）",
+                          type: showSecrets.value ? 'text' : 'password',
+                          autocomplete: "new-password",
+                          variant: "outlined",
+                          density: "compact",
+                          "hide-details": "",
+                          hint: "与用户名配套填写；登录后 cookie 失效会自动重新登录",
+                          "persistent-hint": ""
+                        }, null, 8, ["modelValue", "type"])
+                      ]),
+                      _: 1
+                    }),
                     _createVNode(_component_v_col, { cols: "12" }, {
                       default: _withCtx(() => [
                         _createVNode(_component_v_text_field, {
                           modelValue: config.site_app_auth,
-                          "onUpdate:modelValue": _cache[45] || (_cache[45] = $event => ((config.site_app_auth) = $event)),
-                          label: "观影 app_auth Cookie",
+                          "onUpdate:modelValue": _cache[47] || (_cache[47] = $event => ((config.site_app_auth) = $event)),
+                          label: "观影 app_auth Cookie（可选降级）",
+                          type: showSecrets.value ? 'text' : 'password',
                           variant: "outlined",
                           density: "compact",
                           "hide-details": "",
-                          hint: "登录站点后从浏览器 Cookie 取 app_auth 值",
+                          hint: "推荐用上面的账号密码方式；仅在不想存密码时才从浏览器 Cookie 取 app_auth 值，失效需手动更新",
                           "persistent-hint": ""
-                        }, null, 8, ["modelValue"])
+                        }, null, 8, ["modelValue", "type"])
                       ]),
                       _: 1
                     }),
@@ -2068,7 +2120,7 @@ return (_ctx, _cache) => {
                       default: _withCtx(() => [
                         _createVNode(_component_v_text_field, {
                           modelValue: config.site_proxy,
-                          "onUpdate:modelValue": _cache[46] || (_cache[46] = $event => ((config.site_proxy) = $event)),
+                          "onUpdate:modelValue": _cache[48] || (_cache[48] = $event => ((config.site_proxy) = $event)),
                           label: "观影代理设置（留空为直连）",
                           variant: "outlined",
                           density: "compact",
@@ -2090,8 +2142,8 @@ return (_ctx, _cache) => {
               class: "pa-4"
             }, {
               default: _withCtx(() => [
-                _cache[122] || (_cache[122] = _createElementVNode("div", { class: "section-label mb-2" }, "PanSou 聚合搜索", -1)),
-                _cache[123] || (_cache[123] = _createElementVNode("div", { class: "text-caption text-medium-emphasis mb-3" }, "作为 TG 和观影后的补充召回来源；结果仍需经过 MoviePilot 规则、媒体 ID、类型和季号确认。", -1)),
+                _cache[124] || (_cache[124] = _createElementVNode("div", { class: "section-label mb-2" }, "PanSou 聚合搜索", -1)),
+                _cache[125] || (_cache[125] = _createElementVNode("div", { class: "text-caption text-medium-emphasis mb-3" }, "作为 TG 和观影后的补充召回来源；结果仍需经过 MoviePilot 规则、媒体 ID、类型和季号确认。", -1)),
                 _createVNode(_component_v_row, null, {
                   default: _withCtx(() => [
                     _createVNode(_component_v_col, {
@@ -2100,14 +2152,14 @@ return (_ctx, _cache) => {
                       class: "d-flex align-center"
                     }, {
                       default: _withCtx(() => [
-                        _cache[119] || (_cache[119] = _createElementVNode("div", { class: "mr-2" }, [
+                        _cache[121] || (_cache[121] = _createElementVNode("div", { class: "mr-2" }, [
                           _createElementVNode("div", { class: "text-subtitle-2" }, "启用 PanSou"),
                           _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "自动订阅和手动搜索同时使用")
                         ], -1)),
                         _createVNode(_component_v_spacer),
                         _createVNode(_component_v_switch, {
                           modelValue: config.pansou_enabled,
-                          "onUpdate:modelValue": _cache[47] || (_cache[47] = $event => ((config.pansou_enabled) = $event)),
+                          "onUpdate:modelValue": _cache[49] || (_cache[49] = $event => ((config.pansou_enabled) = $event)),
                           color: "primary",
                           "hide-details": "",
                           density: "compact"
@@ -2128,7 +2180,7 @@ return (_ctx, _cache) => {
                           loading: pansouChecking.value,
                           onClick: checkPanSou
                         }, {
-                          default: _withCtx(() => [...(_cache[120] || (_cache[120] = [
+                          default: _withCtx(() => [...(_cache[122] || (_cache[122] = [
                             _createTextVNode("测试连通", -1)
                           ]))]),
                           _: 1
@@ -2143,7 +2195,7 @@ return (_ctx, _cache) => {
                       default: _withCtx(() => [
                         _createVNode(_component_v_text_field, {
                           modelValue: config.pansou_url,
-                          "onUpdate:modelValue": _cache[48] || (_cache[48] = $event => ((config.pansou_url) = $event)),
+                          "onUpdate:modelValue": _cache[50] || (_cache[50] = $event => ((config.pansou_url) = $event)),
                           label: "PanSou 服务地址",
                           placeholder: "http://192.168.1.15:8888",
                           variant: "outlined",
@@ -2160,7 +2212,7 @@ return (_ctx, _cache) => {
                       default: _withCtx(() => [
                         _createVNode(_component_v_text_field, {
                           modelValue: config.pansou_timeout,
-                          "onUpdate:modelValue": _cache[49] || (_cache[49] = $event => ((config.pansou_timeout) = $event)),
+                          "onUpdate:modelValue": _cache[51] || (_cache[51] = $event => ((config.pansou_timeout) = $event)),
                           label: "PanSou 搜索等待时间（秒）",
                           type: "number",
                           min: "3",
@@ -2180,7 +2232,7 @@ return (_ctx, _cache) => {
                       default: _withCtx(() => [
                         _createVNode(_component_v_text_field, {
                           modelValue: config.pansou_proxy,
-                          "onUpdate:modelValue": _cache[50] || (_cache[50] = $event => ((config.pansou_proxy) = $event)),
+                          "onUpdate:modelValue": _cache[52] || (_cache[52] = $event => ((config.pansou_proxy) = $event)),
                           label: "PanSou 专用代理（可选）",
                           placeholder: "留空直连；填 mp 使用全局代理",
                           variant: "outlined",
@@ -2194,7 +2246,7 @@ return (_ctx, _cache) => {
                       default: _withCtx(() => [
                         _createVNode(_component_v_text_field, {
                           modelValue: config.pansou_token,
-                          "onUpdate:modelValue": _cache[51] || (_cache[51] = $event => ((config.pansou_token) = $event)),
+                          "onUpdate:modelValue": _cache[53] || (_cache[53] = $event => ((config.pansou_token) = $event)),
                           label: "PanSou JWT Token（可选）",
                           type: showSecrets.value ? 'text' : 'password',
                           variant: "outlined",
@@ -2213,7 +2265,7 @@ return (_ctx, _cache) => {
                       default: _withCtx(() => [
                         _createVNode(_component_v_select, {
                           modelValue: config.pansou_cloud_types,
-                          "onUpdate:modelValue": _cache[52] || (_cache[52] = $event => ((config.pansou_cloud_types) = $event)),
+                          "onUpdate:modelValue": _cache[54] || (_cache[54] = $event => ((config.pansou_cloud_types) = $event)),
                           items: pansouCloudOptions,
                           "item-title": "title",
                           "item-value": "value",
@@ -2235,7 +2287,7 @@ return (_ctx, _cache) => {
                       default: _withCtx(() => [
                         _createVNode(_component_v_text_field, {
                           modelValue: config.pansou_max_results,
-                          "onUpdate:modelValue": _cache[53] || (_cache[53] = $event => ((config.pansou_max_results) = $event)),
+                          "onUpdate:modelValue": _cache[55] || (_cache[55] = $event => ((config.pansou_max_results) = $event)),
                           label: "单次最大候选",
                           type: "number",
                           min: "1",
@@ -2253,11 +2305,11 @@ return (_ctx, _cache) => {
                       class: "d-flex align-center"
                     }, {
                       default: _withCtx(() => [
-                        _cache[121] || (_cache[121] = _createElementVNode("span", { class: "text-body-2 mr-2" }, "强制刷新缓存", -1)),
+                        _cache[123] || (_cache[123] = _createElementVNode("span", { class: "text-body-2 mr-2" }, "强制刷新缓存", -1)),
                         _createVNode(_component_v_spacer),
                         _createVNode(_component_v_switch, {
                           modelValue: config.pansou_refresh,
-                          "onUpdate:modelValue": _cache[54] || (_cache[54] = $event => ((config.pansou_refresh) = $event)),
+                          "onUpdate:modelValue": _cache[56] || (_cache[56] = $event => ((config.pansou_refresh) = $event)),
                           color: "warning",
                           "hide-details": "",
                           density: "compact"
@@ -2276,8 +2328,8 @@ return (_ctx, _cache) => {
               class: "pa-4"
             }, {
               default: _withCtx(() => [
-                _cache[126] || (_cache[126] = _createElementVNode("div", { class: "section-label mb-2" }, "聚影开发者 API", -1)),
-                _cache[127] || (_cache[127] = _createElementVNode("div", { class: "text-caption text-medium-emphasis mb-3" }, "官方只读开发者 API：模糊召回聚影站内资源，再由 MoviePilot 严格确认媒体身份。凭据仅由插件后端通过请求头发送", -1)),
+                _cache[128] || (_cache[128] = _createElementVNode("div", { class: "section-label mb-2" }, "聚影开发者 API", -1)),
+                _cache[129] || (_cache[129] = _createElementVNode("div", { class: "text-caption text-medium-emphasis mb-3" }, "官方只读开发者 API：模糊召回聚影站内资源，再由 MoviePilot 严格确认媒体身份。凭据仅由插件后端通过请求头发送", -1)),
                 _createVNode(_component_v_row, null, {
                   default: _withCtx(() => [
                     _createVNode(_component_v_col, {
@@ -2286,14 +2338,14 @@ return (_ctx, _cache) => {
                       class: "d-flex align-center"
                     }, {
                       default: _withCtx(() => [
-                        _cache[124] || (_cache[124] = _createElementVNode("div", { class: "mr-2" }, [
+                        _cache[126] || (_cache[126] = _createElementVNode("div", { class: "mr-2" }, [
                           _createElementVNode("div", { class: "text-subtitle-2" }, "启用聚影"),
                           _createElementVNode("div", { class: "text-caption text-medium-emphasis" }, "搜索时同时查聚影")
                         ], -1)),
                         _createVNode(_component_v_spacer),
                         _createVNode(_component_v_switch, {
                           modelValue: config.juying_enabled,
-                          "onUpdate:modelValue": _cache[55] || (_cache[55] = $event => ((config.juying_enabled) = $event)),
+                          "onUpdate:modelValue": _cache[57] || (_cache[57] = $event => ((config.juying_enabled) = $event)),
                           color: "primary",
                           "hide-details": "",
                           density: "compact"
@@ -2314,7 +2366,7 @@ return (_ctx, _cache) => {
                           loading: _ctx.juyingChecking,
                           onClick: checkJuying
                         }, {
-                          default: _withCtx(() => [...(_cache[125] || (_cache[125] = [
+                          default: _withCtx(() => [...(_cache[127] || (_cache[127] = [
                             _createTextVNode("测试连通", -1)
                           ]))]),
                           _: 1
@@ -2326,7 +2378,7 @@ return (_ctx, _cache) => {
                       default: _withCtx(() => [
                         _createVNode(_component_v_text_field, {
                           modelValue: config.juying_domain,
-                          "onUpdate:modelValue": _cache[56] || (_cache[56] = $event => ((config.juying_domain) = $event)),
+                          "onUpdate:modelValue": _cache[58] || (_cache[58] = $event => ((config.juying_domain) = $event)),
                           label: "聚影站点域名",
                           placeholder: "https://www.jying.top",
                           variant: "outlined",
@@ -2342,7 +2394,7 @@ return (_ctx, _cache) => {
                       default: _withCtx(() => [
                         _createVNode(_component_v_text_field, {
                           modelValue: config.juying_app_id,
-                          "onUpdate:modelValue": _cache[57] || (_cache[57] = $event => ((config.juying_app_id) = $event)),
+                          "onUpdate:modelValue": _cache[59] || (_cache[59] = $event => ((config.juying_app_id) = $event)),
                           label: "AppID（开发者凭证）",
                           type: "password",
                           autocomplete: "off",
@@ -2359,7 +2411,7 @@ return (_ctx, _cache) => {
                       default: _withCtx(() => [
                         _createVNode(_component_v_text_field, {
                           modelValue: config.juying_api_key,
-                          "onUpdate:modelValue": _cache[58] || (_cache[58] = $event => ((config.juying_api_key) = $event)),
+                          "onUpdate:modelValue": _cache[60] || (_cache[60] = $event => ((config.juying_api_key) = $event)),
                           label: "API Key（个人凭证）",
                           type: "password",
                           autocomplete: "off",
@@ -2376,7 +2428,7 @@ return (_ctx, _cache) => {
                       default: _withCtx(() => [
                         _createVNode(_component_v_text_field, {
                           modelValue: config.juying_proxy,
-                          "onUpdate:modelValue": _cache[59] || (_cache[59] = $event => ((config.juying_proxy) = $event)),
+                          "onUpdate:modelValue": _cache[61] || (_cache[61] = $event => ((config.juying_proxy) = $event)),
                           label: "聚影专用代理（可选）",
                           variant: "outlined",
                           density: "compact",
@@ -2401,7 +2453,7 @@ return (_ctx, _cache) => {
     }),
     _createVNode(_component_v_dialog, {
       modelValue: importDialog.value,
-      "onUpdate:modelValue": _cache[63] || (_cache[63] = $event => ((importDialog).value = $event)),
+      "onUpdate:modelValue": _cache[65] || (_cache[65] = $event => ((importDialog).value = $event)),
       "max-width": "640"
     }, {
       default: _withCtx(() => [
@@ -2413,7 +2465,7 @@ return (_ctx, _cache) => {
                   icon: "mdi-import",
                   class: "mr-2"
                 }),
-                _cache[128] || (_cache[128] = _createTextVNode("批量导入频道 ", -1))
+                _cache[130] || (_cache[130] = _createTextVNode("批量导入频道 ", -1))
               ]),
               _: 1
             }),
@@ -2422,7 +2474,7 @@ return (_ctx, _cache) => {
               default: _withCtx(() => [
                 _createVNode(_component_v_textarea, {
                   modelValue: importJson.value,
-                  "onUpdate:modelValue": _cache[61] || (_cache[61] = $event => ((importJson).value = $event)),
+                  "onUpdate:modelValue": _cache[63] || (_cache[63] = $event => ((importJson).value = $event)),
                   label: "粘贴 JSON 格式的频道数据",
                   variant: "outlined",
                   rows: "8",
@@ -2440,9 +2492,9 @@ return (_ctx, _cache) => {
                 _createVNode(_component_v_spacer),
                 _createVNode(_component_v_btn, {
                   variant: "text",
-                  onClick: _cache[62] || (_cache[62] = $event => (importDialog.value = false))
+                  onClick: _cache[64] || (_cache[64] = $event => (importDialog.value = false))
                 }, {
-                  default: _withCtx(() => [...(_cache[129] || (_cache[129] = [
+                  default: _withCtx(() => [...(_cache[131] || (_cache[131] = [
                     _createTextVNode("取消", -1)
                   ]))]),
                   _: 1
@@ -2453,7 +2505,7 @@ return (_ctx, _cache) => {
                   loading: saving.value,
                   onClick: confirmImport
                 }, {
-                  default: _withCtx(() => [...(_cache[130] || (_cache[130] = [
+                  default: _withCtx(() => [...(_cache[132] || (_cache[132] = [
                     _createTextVNode("确认导入", -1)
                   ]))]),
                   _: 1
@@ -2469,7 +2521,7 @@ return (_ctx, _cache) => {
     }, 8, ["modelValue"]),
     _createVNode(_component_v_dialog, {
       modelValue: deleteDialog.value,
-      "onUpdate:modelValue": _cache[65] || (_cache[65] = $event => ((deleteDialog).value = $event)),
+      "onUpdate:modelValue": _cache[67] || (_cache[67] = $event => ((deleteDialog).value = $event)),
       "max-width": "420"
     }, {
       default: _withCtx(() => [
@@ -2482,16 +2534,16 @@ return (_ctx, _cache) => {
                   color: "error",
                   class: "mr-2"
                 }),
-                _cache[131] || (_cache[131] = _createTextVNode("确认删除 ", -1))
+                _cache[133] || (_cache[133] = _createTextVNode("确认删除 ", -1))
               ]),
               _: 1
             }),
             _createVNode(_component_v_divider),
             _createVNode(_component_v_card_text, { class: "text-body-2 pt-4" }, {
               default: _withCtx(() => [
-                _cache[132] || (_cache[132] = _createTextVNode(" 确定要永久删除频道「", -1)),
+                _cache[134] || (_cache[134] = _createTextVNode(" 确定要永久删除频道「", -1)),
                 _createElementVNode("strong", null, _toDisplayString(pendingDelete.value !== null ? channels.value[pendingDelete.value]?.name : ''), 1),
-                _cache[133] || (_cache[133] = _createTextVNode("」吗？此操作不可撤销。 ", -1))
+                _cache[135] || (_cache[135] = _createTextVNode("」吗？此操作不可撤销。 ", -1))
               ]),
               _: 1
             }),
@@ -2501,9 +2553,9 @@ return (_ctx, _cache) => {
                 _createVNode(_component_v_spacer),
                 _createVNode(_component_v_btn, {
                   variant: "text",
-                  onClick: _cache[64] || (_cache[64] = $event => (deleteDialog.value = false))
+                  onClick: _cache[66] || (_cache[66] = $event => (deleteDialog.value = false))
                 }, {
-                  default: _withCtx(() => [...(_cache[134] || (_cache[134] = [
+                  default: _withCtx(() => [...(_cache[136] || (_cache[136] = [
                     _createTextVNode("取消", -1)
                   ]))]),
                   _: 1
@@ -2513,7 +2565,7 @@ return (_ctx, _cache) => {
                   variant: "flat",
                   onClick: confirmDelete
                 }, {
-                  default: _withCtx(() => [...(_cache[135] || (_cache[135] = [
+                  default: _withCtx(() => [...(_cache[137] || (_cache[137] = [
                     _createTextVNode("确认删除", -1)
                   ]))]),
                   _: 1
@@ -2530,7 +2582,7 @@ return (_ctx, _cache) => {
     _createVNode(_component_v_dialog, {
       modelValue: qrDialog.value,
       "onUpdate:modelValue": [
-        _cache[67] || (_cache[67] = $event => ((qrDialog).value = $event)),
+        _cache[69] || (_cache[69] = $event => ((qrDialog).value = $event)),
         onQrDialogToggle
       ],
       "max-width": "420"
@@ -2544,7 +2596,7 @@ return (_ctx, _cache) => {
                   icon: "mdi-qrcode-scan",
                   class: "mr-2"
                 }),
-                _cache[136] || (_cache[136] = _createTextVNode("115 扫码登录 ", -1))
+                _cache[138] || (_cache[138] = _createTextVNode("115 扫码登录 ", -1))
               ]),
               _: 1
             }),
@@ -2554,7 +2606,7 @@ return (_ctx, _cache) => {
                 _createVNode(_component_v_select, {
                   modelValue: qrApp.value,
                   "onUpdate:modelValue": [
-                    _cache[66] || (_cache[66] = $event => ((qrApp).value = $event)),
+                    _cache[68] || (_cache[68] = $event => ((qrApp).value = $event)),
                     refreshQrcode
                   ],
                   items: qrApps,
@@ -2598,7 +2650,7 @@ return (_ctx, _cache) => {
                   "prepend-icon": "mdi-refresh",
                   onClick: refreshQrcode
                 }, {
-                  default: _withCtx(() => [...(_cache[137] || (_cache[137] = [
+                  default: _withCtx(() => [...(_cache[139] || (_cache[139] = [
                     _createTextVNode("刷新二维码", -1)
                   ]))]),
                   _: 1
@@ -2608,7 +2660,7 @@ return (_ctx, _cache) => {
                   variant: "text",
                   onClick: closeQrcode
                 }, {
-                  default: _withCtx(() => [...(_cache[138] || (_cache[138] = [
+                  default: _withCtx(() => [...(_cache[140] || (_cache[140] = [
                     _createTextVNode("关闭", -1)
                   ]))]),
                   _: 1
@@ -2624,7 +2676,7 @@ return (_ctx, _cache) => {
     }, 8, ["modelValue"]),
     _createVNode(_component_v_dialog, {
       modelValue: dirBrowserOpen.value,
-      "onUpdate:modelValue": _cache[69] || (_cache[69] = $event => ((dirBrowserOpen).value = $event)),
+      "onUpdate:modelValue": _cache[71] || (_cache[71] = $event => ((dirBrowserOpen).value = $event)),
       "max-width": "560"
     }, {
       default: _withCtx(() => [
@@ -2636,7 +2688,7 @@ return (_ctx, _cache) => {
                   icon: "mdi-folder-open",
                   class: "mr-2"
                 }),
-                _cache[139] || (_cache[139] = _createTextVNode("选择 115 目录 ", -1))
+                _cache[141] || (_cache[141] = _createTextVNode("选择 115 目录 ", -1))
               ]),
               _: 1
             }),
@@ -2653,7 +2705,7 @@ return (_ctx, _cache) => {
                     "prepend-icon": "mdi-home",
                     onClick: navigateRoot
                   }, {
-                    default: _withCtx(() => [...(_cache[140] || (_cache[140] = [
+                    default: _withCtx(() => [...(_cache[142] || (_cache[142] = [
                       _createTextVNode("根目录", -1)
                     ]))]),
                     _: 1
@@ -2664,7 +2716,7 @@ return (_ctx, _cache) => {
                         size: "small",
                         class: "mx-1"
                       }, {
-                        default: _withCtx(() => [...(_cache[141] || (_cache[141] = [
+                        default: _withCtx(() => [...(_cache[143] || (_cache[143] = [
                           _createTextVNode("mdi-chevron-right", -1)
                         ]))]),
                         _: 1
@@ -2681,7 +2733,7 @@ return (_ctx, _cache) => {
                         "prepend-icon": "mdi-arrow-left",
                         onClick: navigateUp
                       }, {
-                        default: _withCtx(() => [...(_cache[142] || (_cache[142] = [
+                        default: _withCtx(() => [...(_cache[144] || (_cache[144] = [
                           _createTextVNode("上一级", -1)
                         ]))]),
                         _: 1
@@ -2720,7 +2772,7 @@ return (_ctx, _cache) => {
                                 color: "primary",
                                 onClick: _withModifiers($event => (selectDir(d.cid, dirBrowserPathStr.value + '/' + d.name)), ["stop"])
                               }, {
-                                default: _withCtx(() => [...(_cache[143] || (_cache[143] = [
+                                default: _withCtx(() => [...(_cache[145] || (_cache[145] = [
                                   _createTextVNode("选择", -1)
                                 ]))]),
                                 _: 1
@@ -2753,9 +2805,9 @@ return (_ctx, _cache) => {
                 _createVNode(_component_v_spacer),
                 _createVNode(_component_v_btn, {
                   variant: "text",
-                  onClick: _cache[68] || (_cache[68] = $event => (dirBrowserOpen.value = false))
+                  onClick: _cache[70] || (_cache[70] = $event => (dirBrowserOpen.value = false))
                 }, {
-                  default: _withCtx(() => [...(_cache[144] || (_cache[144] = [
+                  default: _withCtx(() => [...(_cache[146] || (_cache[146] = [
                     _createTextVNode("取消", -1)
                   ]))]),
                   _: 1
@@ -2765,7 +2817,7 @@ return (_ctx, _cache) => {
                   variant: "flat",
                   onClick: selectCurrent
                 }, {
-                  default: _withCtx(() => [...(_cache[145] || (_cache[145] = [
+                  default: _withCtx(() => [...(_cache[147] || (_cache[147] = [
                     _createTextVNode("确认", -1)
                   ]))]),
                   _: 1
@@ -2781,7 +2833,7 @@ return (_ctx, _cache) => {
     }, 8, ["modelValue"]),
     _createVNode(_component_v_dialog, {
       modelValue: batchDeleteDialog.value,
-      "onUpdate:modelValue": _cache[71] || (_cache[71] = $event => ((batchDeleteDialog).value = $event)),
+      "onUpdate:modelValue": _cache[73] || (_cache[73] = $event => ((batchDeleteDialog).value = $event)),
       "max-width": "420"
     }, {
       default: _withCtx(() => [
@@ -2794,16 +2846,16 @@ return (_ctx, _cache) => {
                   color: "error",
                   class: "mr-2"
                 }),
-                _cache[146] || (_cache[146] = _createTextVNode("确认批量删除 ", -1))
+                _cache[148] || (_cache[148] = _createTextVNode("确认批量删除 ", -1))
               ]),
               _: 1
             }),
             _createVNode(_component_v_divider),
             _createVNode(_component_v_card_text, { class: "text-body-2 pt-4" }, {
               default: _withCtx(() => [
-                _cache[147] || (_cache[147] = _createTextVNode(" 确定要删除选中的 ", -1)),
+                _cache[149] || (_cache[149] = _createTextVNode(" 确定要删除选中的 ", -1)),
                 _createElementVNode("strong", null, _toDisplayString(selectedChannels.value.length), 1),
-                _cache[148] || (_cache[148] = _createTextVNode(" 个频道吗？此操作不可撤销。 ", -1))
+                _cache[150] || (_cache[150] = _createTextVNode(" 个频道吗？此操作不可撤销。 ", -1))
               ]),
               _: 1
             }),
@@ -2813,9 +2865,9 @@ return (_ctx, _cache) => {
                 _createVNode(_component_v_spacer),
                 _createVNode(_component_v_btn, {
                   variant: "text",
-                  onClick: _cache[70] || (_cache[70] = $event => (batchDeleteDialog.value = false))
+                  onClick: _cache[72] || (_cache[72] = $event => (batchDeleteDialog.value = false))
                 }, {
-                  default: _withCtx(() => [...(_cache[149] || (_cache[149] = [
+                  default: _withCtx(() => [...(_cache[151] || (_cache[151] = [
                     _createTextVNode("取消", -1)
                   ]))]),
                   _: 1
@@ -2825,7 +2877,7 @@ return (_ctx, _cache) => {
                   variant: "flat",
                   onClick: confirmBatchDelete
                 }, {
-                  default: _withCtx(() => [...(_cache[150] || (_cache[150] = [
+                  default: _withCtx(() => [...(_cache[152] || (_cache[152] = [
                     _createTextVNode("确认删除", -1)
                   ]))]),
                   _: 1
@@ -2841,7 +2893,7 @@ return (_ctx, _cache) => {
     }, 8, ["modelValue"]),
     _createVNode(_component_v_snackbar, {
       modelValue: snackModel.value,
-      "onUpdate:modelValue": _cache[72] || (_cache[72] = $event => ((snackModel).value = $event)),
+      "onUpdate:modelValue": _cache[74] || (_cache[74] = $event => ((snackModel).value = $event)),
       color: snackColor.value,
       location: "top right",
       timeout: "2500"
@@ -2856,6 +2908,6 @@ return (_ctx, _cache) => {
 }
 
 };
-const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-d4296c20"]]);
+const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-46658006"]]);
 
 export { Config as default };

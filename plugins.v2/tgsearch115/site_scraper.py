@@ -120,8 +120,13 @@ class FilejinScraper:
     def __init__(self, app_auth: str = "", proxy: Optional[str] = None,
                  count: int = 3, site_base: str = "",
                  detail_delay: Tuple[float, float] = (1.5, 3.0),
-                 max_retries: int = 1) -> None:
+                 max_retries: int = 1,
+                 username: str = "", password: str = "") -> None:
         self.app_auth = _normalize_app_auth(app_auth)
+        self.username = str(username or "").strip()
+        self.password = str(password or "").strip()
+        self._login_ok = False       # 账号密码登录是否成功（app_auth 由服务端 Set-Cookie 下发）
+        self._login_failed = False   # 登录失败标记（避免每次搜索都重复登录）
         self.proxy = (proxy or "").strip() or None
         self.count = count  # 每次（每页）取多少部作品的网盘资源
         self._http = None            # 持久 httpx.Client（复用 PoW 会话）
@@ -138,7 +143,8 @@ class FilejinScraper:
         self.site_base = (site_base or DEFAULT_SITE_BASE).rstrip("/")  # 观影域名（可配置，换域名时改这里）
 
     def is_ready(self) -> bool:
-        return bool(self.app_auth)
+        # 账号密码登录（推荐）或手动 app_auth cookie，任一即可
+        return bool((self.username and self.password) or self.app_auth)
 
     # ============================ 同步入口 ============================
     def search(self, keyword: str, year: Optional[int] = None,
@@ -153,7 +159,7 @@ class FilejinScraper:
         :param year: 订阅流程传入年份，精确匹配同名作品，避免模糊匹配混入。
         """
         if not self.is_ready():
-            logger.warn("【TG115】观影未配置 app_auth，跳过")
+            logger.warn("【TG115】观影未配置账号密码或 app_auth，跳过")
             return [], False
         term = (keyword or "").strip()
         if not term:
@@ -197,12 +203,12 @@ class FilejinScraper:
     def check(self) -> Tuple[bool, str]:
         """检查站点连通性 + 登录态（解 PoW 后尝试一次搜索）。"""
         if not self.is_ready():
-            return False, "未配置 app_auth"
+            return False, "未配置账号密码或 app_auth"
         try:
             self._ensure_access()
             ok, msg, items = self._search_suggest("测试")
             if not ok and "未登录" in msg:
-                return False, "app_auth 已失效（站点返回未登录）"
+                return False, "登录态失效（账号密码重登未通过，请检查账号）"
             if not ok:
                 return False, f"搜索接口不可用：{msg}"
             if items:
@@ -294,17 +300,24 @@ class FilejinScraper:
         return sorted(list(items or []), key=score, reverse=True)
 
     def _ensure_access(self):
-        """确保 PoW 已解（拿到 browser_verified）。app_auth 失效则告警。"""
+        """确保 PoW 已解（拿到 browser_verified）；有账号密码则自动登录/重登。"""
         if self._pow_solved:
             return
         self._solve_pow()
         self._pow_solved = True
+        # 有账号密码就登录（app_auth 由服务端 Set-Cookie 下发，掉线时也会在这里重登）
+        if self.username and self.password and not self._login_failed:
+            self._login()
         # 解完 PoW 后探一次首页确认登录态
         try:
             resp = self._get_client().get(self.site_base + "/", headers={"Accept": "text/html"})
             if "未登录" in resp.text:
-                self.app_auth_valid = False
-                logger.warn("【TG115】观影 app_auth 已失效（返回未登录），请更新 app_auth")
+                # 未登录且可用账号密码重登（app_auth 失效的自动补救路径）
+                if self.username and self.password and self._login():
+                    resp = self._get_client().get(self.site_base + "/", headers={"Accept": "text/html"})
+                if "未登录" in resp.text:
+                    self.app_auth_valid = False
+                    logger.warn("【TG115】观影登录态无效（返回未登录），账号密码重登也未通过，请检查账号")
         except Exception:
             pass
 
@@ -350,6 +363,64 @@ class FilejinScraper:
         except Exception:
             logger.warn("【TG115】观影 PoW 验证响应非 JSON")
 
+    def _login(self) -> bool:
+        """账号密码登录：POST /user/login（流程参照 pansou gying 插件的成熟实现）。
+
+        步骤：GET 首页拿会话 cookie -> POST /user/login 表单提交 ->
+        响应 JSON code==200 即成功，app_auth 等认证 cookie 由服务端
+        Set-Cookie 直接下发进当前 client 的 cookie jar，无需手动提取。
+        cookietime=10506240 即约 121 天有效期（与站点网页端一致）。
+        """
+        if not (self.username and self.password):
+            return False
+        try:
+            # 步骤1: GET 首页，拿初始会话 cookie（如 PHPSESSID）
+            self._get_client().get(self.site_base + "/", headers={"Accept": "text/html"})
+        except Exception as e:
+            logger.warn(f"【TG115】观影登录访问首页失败: {e}")
+            return False
+        try:
+            # 步骤2: POST /user/login 提交账号密码
+            resp = self._get_client().post(
+                self.site_base + "/user/login",
+                data=(
+                    "code=&siteid=1&dosubmit=1&cookietime=10506240"
+                    f"&username={quote(self.username, safe='')}"
+                    f"&password={quote(self.password, safe='')}"
+                ),
+                headers={
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "Accept": "application/json",
+                    "Referer": self.site_base + "/",
+                    "Origin": self.site_base,
+                },
+            )
+            if resp.status_code != 200:
+                logger.warn(f"【TG115】观影登录失败: HTTP {resp.status_code}")
+                return False
+            data = resp.json()
+            code = data.get("code")
+            if code in (200, "200"):
+                self._login_ok = True
+                self._login_failed = False
+                self.app_auth_valid = True
+                # 从 jar 提取 app_auth 存到 self.app_auth，供 urllib 降级路径使用
+                try:
+                    token = self._get_client().cookies.get("app_auth")
+                    if token:
+                        self.app_auth = token
+                except Exception:
+                    pass
+                logger.info(f"【TG115】观影账号密码登录成功（用户: {self.username}）")
+                return True
+            msg = data.get("msg") or data.get("message") or str(code)
+            logger.warn(f"【TG115】观影登录被拒绝: {msg}（检查用户名密码）")
+            self._login_failed = True
+            return False
+        except Exception as e:
+            logger.warn(f"【TG115】观影登录异常: {e}")
+            return False
+
     def _search_suggest(self, term: str):
         """GET /res/search_suggest?q= -> 作品列表。返回 (ok, msg, items)。"""
         url = self.site_base + "/res/search_suggest?q=" + quote(term)
@@ -365,7 +436,14 @@ class FilejinScraper:
             resp = self._get_with_backoff(url, headers={"Accept": "application/json"})
             text = resp.text or ""
         if "未登录" in text:
-            return False, "未登录（app_auth 失效）", []
+            # 有账号密码就自动重登一次再试（cookie 掉线自愈，不再依赖人工更新 app_auth）
+            if self.username and self.password and self._login():
+                self._pow_solved = False
+                self._ensure_access()
+                resp = self._get_with_backoff(url, headers={"Accept": "application/json"})
+                text = resp.text or ""
+            if "未登录" in text:
+                return False, "未登录（登录态失效）", []
         try:
             items = resp.json()
         except Exception as e:
