@@ -6,6 +6,7 @@ headers and are never included in log text.
 """
 from __future__ import annotations
 
+import time
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse
 
@@ -15,6 +16,15 @@ from .media_types import media_type_key
 from .site_scraper import SiteHit, _classify_pan
 
 DEFAULT_JUYING_DOMAIN = "https://www.jying.top"
+
+# 网页 API（账号密码方式）：登录与搜索端点，Django JSON 接口
+_WEB_LOGIN_PATH = "/api/app/login/"
+_WEB_MOVIES_PATH = "/api/app/movies/"
+_WEB_MOVIE_RESOURCES_PATH = "/api/app/movie/{movie_id}/resources/"
+# 账号密码模式下取资源详情的影片数量上限（1 次搜索 + N 次资源请求，控制请求量）
+_WEB_MAX_MOVIES = 3
+# 网页 API 的媒体类型取值（来自站点前端目录定义）
+_WEB_TYPE_VALUES = {"movie", "tv", "variety", "anime", "doc", "bundle", "other"}
 
 _TYPE_MAP = {
     "115": "115",
@@ -42,6 +52,12 @@ def _developer_media_type(value: Any) -> str:
         return "tv"
     text = str(getattr(value, "value", value) or "").strip().casefold()
     return text if text in {"movie", "tv", "anime", "doc", "other"} else ""
+
+
+def _web_media_type(value: Any) -> str:
+    """Translate MoviePilot media type to the web API category value."""
+    developer = _developer_media_type(value)
+    return developer if developer in _WEB_TYPE_VALUES else ""
 
 
 def _safe_domain(value: str) -> str:
@@ -78,9 +94,13 @@ class JuyingApi:
         api_key: str = "",
         domain: str = "",
         proxy: str | None = None,
+        username: str = "",
+        password: str = "",
     ) -> None:
         self.app_id = str(app_id or "").strip()
         self.api_key = str(api_key or "").strip()
+        self.username = str(username or "").strip()
+        self.password = str(password or "").strip()
         self.domain = _safe_domain(domain)
         self.proxy = str(proxy or "").strip() or None
         self._http = None
@@ -92,8 +112,14 @@ class JuyingApi:
         self.last_summary: dict[str, int] = {}
         self.last_cache_hit = False
         self.last_result_count = 0
+        # 账号密码（网页 API）模式状态
+        self.use_web_auth = bool(self.username and self.password)
+        self._web_token = ""
+        self._web_login_failed = False
 
     def is_ready(self) -> bool:
+        if self.domain and self.use_web_auth:
+            return True
         return bool(self.app_id and self.api_key and self.domain)
 
     def search(
@@ -105,14 +131,16 @@ class JuyingApi:
         """Search Juying with fuzzy recall; downstream identity checks stay strict."""
         self._reset_diagnostics()
         if not self.is_ready():
-            self.last_error = "聚影开发者凭证或域名未配置"
-            logger.warning("【TG115】聚影开发者接口未完成配置，跳过")
+            self.last_error = "聚影凭证或域名未配置"
+            logger.warning("【TG115】聚影接口未完成配置（开发者凭证或账号密码），跳过")
             return []
         keyword = str(keyword or "").strip()
         if len(keyword) < 2:
             self.last_error = "搜索关键词长度不足"
             return []
         try:
+            if self.use_web_auth:
+                return self._do_web_search(keyword, year, media_type)
             return self._do_search(keyword, year, media_type)
         except Exception as exc:  # noqa: BLE001 - httpx hierarchy varies by release
             self.last_error = "聚影网络请求异常"
@@ -123,7 +151,9 @@ class JuyingApi:
         """Run one minimal read-only authenticated search without exposing secrets."""
         self._reset_diagnostics()
         if not self.is_ready():
-            return False, "未配置 AppID、API Key 或有效域名"
+            return False, "未配置 AppID/API Key 或网站账号密码（需域名）"
+        if self.use_web_auth:
+            return self._web_check()
         try:
             response = self._request(
                 {
@@ -154,6 +184,254 @@ class JuyingApi:
             except Exception as exc:  # noqa: BLE001
                 logger.debug("【TG115】关闭聚影客户端失败 type=%s", type(exc).__name__)
             self._http = None
+
+    # ------------------------------------------------------------------
+    # 账号密码（网页 API）模式
+    # ------------------------------------------------------------------
+
+    def _web_check(self) -> tuple[bool, str]:
+        """账号密码模式连通检查：登录 + 搜索 + 取一次资源验证 token。"""
+        if not self._web_login(force=True):
+            return False, self.last_error or "聚影账号密码登录失败"
+        try:
+            status, data = self._web_get(_WEB_MOVIES_PATH, {"q": "测试", "page": 1, "page_size": 24})
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("【TG115】聚影网页搜索检查异常 type=%s", type(exc).__name__)
+            return False, "聚影网页接口连接失败"
+        if status != 200 or not isinstance(data, dict) or str(data.get("status") or "") != "success":
+            return False, "聚影网页搜索接口异常（HTTP %s）" % status
+        movies = self._web_pick_results(data)
+        if not movies:
+            return True, "登录成功，搜索接口正常（当前关键词无结果）"
+        movie_id = str(movies[0].get("id") or "").strip()
+        if movie_id:
+            rstatus, rdata = self._web_get(
+                _WEB_MOVIE_RESOURCES_PATH.format(movie_id=movie_id), {"page": 1}
+            )
+            if rstatus == 401:
+                return False, "登录后取资源仍提示未登录（token 未被接受）"
+            if rstatus != 200 or not isinstance(rdata, dict) or str(rdata.get("status") or "") != "success":
+                return False, "资源接口异常（HTTP %s）" % rstatus
+        self.app_auth_valid = True
+        return True, "连通正常，账号密码登录有效，可搜索取资源"
+
+    def _web_login(self, force: bool = False) -> bool:
+        """POST /api/app/login/ 获取用户 token；凭据只出现在请求体，不写日志。"""
+        if not force and self._web_token:
+            return True
+        if self._web_login_failed and not force:
+            return False
+        self._web_token = ""
+        url = f"{self.domain}{_WEB_LOGIN_PATH}"
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+        }
+        try:
+            response = self._client().post(
+                url,
+                json={"username": self.username, "password": self.password},
+                headers=headers,
+            )
+        except Exception as exc:  # noqa: BLE001
+            self._web_login_failed = True
+            logger.warning("【TG115】聚影登录请求异常 type=%s", type(exc).__name__)
+            self.last_error = "聚影登录请求失败"
+            return False
+        status = int(getattr(response, "status_code", 0) or 0)
+        try:
+            data = response.json()
+        except Exception:  # noqa: BLE001
+            data = None
+        if status == 200 and isinstance(data, dict) and str(data.get("status") or "") == "success":
+            token = str(data.get("token") or "").strip()
+            if token:
+                self._web_token = token
+                self._web_login_failed = False
+                self.app_auth_valid = True
+                logger.info("【TG115】聚影账号密码登录成功（用户: %s）", self.username)
+                return True
+        if status in (400, 401):
+            self._web_login_failed = True
+            message = ""
+            if isinstance(data, dict):
+                message = str(data.get("message") or "").strip()
+            self.last_error = message or "聚影账号或密码错误"
+            logger.warning("【TG115】聚影登录被拒绝 HTTP %s", status)
+            return False
+        self._web_login_failed = True
+        self.last_error = "聚影登录接口异常（HTTP %s）" % status
+        logger.warning("【TG115】聚影登录异常 HTTP %s", status)
+        return False
+
+    def _web_headers(self) -> dict[str, str]:
+        headers = {
+            "Accept": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+        }
+        if self._web_token:
+            headers["X-App-User-Token"] = self._web_token
+        return headers
+
+    def _web_get(self, path: str, params: dict[str, Any] | None = None):
+        """GET 网页 API；401/未登录时自动重登一次再试。返回 (status_code, data)。"""
+        url = f"{self.domain}{path}"
+        response = self._client().get(url, params=params or None, headers=self._web_headers())
+        status = int(getattr(response, "status_code", 0) or 0)
+        if status == 401 and self._web_login(force=True):
+            response = self._client().get(
+                url, params=params or None, headers=self._web_headers()
+            )
+            status = int(getattr(response, "status_code", 0) or 0)
+        try:
+            data = response.json()
+        except Exception:  # noqa: BLE001
+            data = None
+        if status == 429:
+            self.last_retry_after = _retry_after_seconds(getattr(response, "headers", {}))
+            self.last_error = "聚影网页接口限流"
+            logger.warning("【TG115】聚影网页接口限流 HTTP 429 retry_after=%s", self.last_retry_after)
+        elif status >= 500:
+            self.last_error = "聚影服务暂时不可用"
+            logger.warning("【TG115】聚影网页接口异常 HTTP %s", status)
+        return status, data
+
+    def _web_pick_results(self, data: dict[str, Any]) -> list[dict[str, Any]]:
+        """从 movies/resources 响应中提取结果列表（兼容 data 包裹层）。"""
+        if not isinstance(data, dict):
+            return []
+        for key in ("results", "resources"):
+            value = data.get(key)
+            if isinstance(value, list):
+                return [item for item in value if isinstance(item, dict)]
+        inner = data.get("data")
+        if isinstance(inner, dict):
+            for key in ("results", "resources", "movies"):
+                value = inner.get(key)
+                if isinstance(value, list):
+                    return [item for item in value if isinstance(item, dict)]
+        return []
+
+    def _do_web_search(
+        self, keyword: str, year: int | None, media_type: Any
+    ) -> list[SiteHit]:
+        """网页 API 流程：搜电影 → 逐个取资源列表（限制影片数，控制请求量）。"""
+        if not self._web_login():
+            logger.warning("【TG115】聚影账号密码登录失败，跳过本次搜索")
+            return []
+        params: dict[str, Any] = {"q": keyword, "page": 1, "page_size": 24}
+        web_type = _web_media_type(media_type)
+        if web_type:
+            params["type"] = web_type
+        status, data = self._web_get(_WEB_MOVIES_PATH, params)
+        if status != 200 or not isinstance(data, dict) or str(data.get("status") or "") != "success":
+            self.last_error = self.last_error or "聚影网页搜索失败"
+            logger.warning("【TG115】聚影网页搜索失败 HTTP %s", status)
+            return []
+        movies = self._web_pick_results(data)
+        if not movies:
+            logger.info("【TG115】聚影网页搜索无结果 keyword_len=%s", len(keyword))
+            return []
+
+        hits: list[SiteHit] = []
+        seen: set[str] = set()
+        tried = 0
+        for movie in movies:
+            if tried >= _WEB_MAX_MOVIES:
+                break
+            movie_id = str(movie.get("id") or "").strip()
+            if not movie_id:
+                continue
+            tried += 1
+            if tried > 1:
+                time.sleep(0.8)
+            rstatus, rdata = self._web_get(
+                _WEB_MOVIE_RESOURCES_PATH.format(movie_id=movie_id), {"page": 1}
+            )
+            if rstatus == 401:
+                self.app_auth_valid = False
+                self.last_error = "聚影登录态失效且重登失败"
+                break
+            if rstatus != 200 or not isinstance(rdata, dict):
+                continue
+            resources = self._web_pick_results(rdata)
+            movie_title = str(movie.get("title") or "").strip() or keyword
+            actual_year = _valid_year(movie.get("release_year")) or year
+            for resource in resources:
+                hit = self._web_resource_to_hit(
+                    resource, movie_title, actual_year, seen
+                )
+                if hit is not None:
+                    hits.append(hit)
+        self.last_result_count = len(hits)
+        logger.info(
+            "【TG115】聚影网页搜索完成 命中影片=%s 资源=%s", tried, len(hits)
+        )
+        return hits
+
+    def _web_resource_to_hit(
+        self,
+        resource: dict[str, Any],
+        movie_title: str,
+        year: int | None,
+        seen: set[str],
+    ) -> SiteHit | None:
+        """防御性字段映射：站点资源字段名可能变化，多套候选名逐一尝试。"""
+        link = ""
+        for key in ("share_link", "share_url", "link", "url"):
+            value = str(resource.get(key) or "").strip()
+            if value and value.casefold() != "javascript:;":
+                link = value
+                break
+        if not link:
+            return None
+        parsed_link = urlparse(link)
+        if parsed_link.scheme not in {"http", "https", "magnet"}:
+            return None
+        key_l = link.casefold()
+        if key_l in seen:
+            return None
+        seen.add(key_l)
+
+        receive_code = ""
+        for key in ("extraction_code", "receive_code", "pwd", "password", "code"):
+            value = str(resource.get(key) or "").strip()
+            if value:
+                receive_code = value
+                break
+        if not receive_code:
+            query = dict(parse_qsl(parsed_link.query, keep_blank_values=True))
+            receive_code = str(
+                query.get("pwd") or query.get("password") or query.get("receive_code") or ""
+            ).strip()
+
+        resource_type = ""
+        for key in ("resource_type", "disk_type", "pan_type", "type"):
+            value = str(resource.get(key) or "").strip().casefold()
+            if value:
+                resource_type = value
+                break
+        pan_type = _TYPE_MAP.get(resource_type) or _classify_pan(link)
+        pan_label = str(
+            resource.get("resource_type_display")
+            or resource.get("disk_type_display")
+            or resource_type
+        ).strip()
+        description = str(resource.get("description") or resource.get("remark") or "").strip()
+        title = str(resource.get("title") or "").strip()
+        return SiteHit(
+            share_url=link,
+            receive_code=receive_code,
+            resource_title=description or title or movie_title,
+            text=description or title or movie_title,
+            pan_type=pan_type,
+            pan_label=pan_label,
+            source_title=movie_title,
+            channel_name="聚影",
+            pub_date=str(resource.get("added_at") or resource.get("created_at") or "").strip() or None,
+            year=year,
+        )
 
     def _reset_diagnostics(self) -> None:
         self.last_error = ""

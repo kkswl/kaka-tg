@@ -249,7 +249,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "4.9.0"
+    plugin_version = "4.10.0"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -540,10 +540,12 @@ class TgSearch115(_PluginBase):
             )
         else:
             self._site_scraper = None
-        # 聚影开发者 API（官方接口，稳定无 IP 封锁；需 AppID+API Key+域名）
+        # 聚影接入：开发者 API（AppID+API Key）或网站账号密码（网页 API）二选一
         self._juying_enabled = self._to_bool(config.get("juying_enabled"), False)
         self._juying_app_id = config.get("juying_app_id") or ""
         self._juying_api_key = config.get("juying_api_key") or ""
+        self._juying_username = config.get("juying_username") or ""
+        self._juying_password = config.get("juying_password") or ""
         self._juying_domain = (
             config.get("juying_domain") or DEFAULT_JUYING_DOMAIN
         ).strip()
@@ -552,13 +554,16 @@ class TgSearch115(_PluginBase):
         self._juying_proxy = None if jp == 'direct' else (jp or None)
         if (
             self._juying_enabled
-            and self._juying_app_id
-            and self._juying_api_key
             and self._juying_domain
+            and (
+                (self._juying_app_id and self._juying_api_key)
+                or (self._juying_username and self._juying_password)
+            )
         ):
             self._juying_api = JuyingApi(
                 app_id=self._juying_app_id, api_key=self._juying_api_key,
                 domain=self._juying_domain, proxy=self._juying_proxy,
+                username=self._juying_username, password=self._juying_password,
             )
         else:
             self._juying_api = None
@@ -4239,16 +4244,21 @@ class TgSearch115(_PluginBase):
         payload = payload if isinstance(payload, dict) else {}
         aid = str(payload.get("app_id") or "").strip()
         akey = str(payload.get("api_key") or "").strip()
+        user = str(payload.get("username") or "").strip()
+        pwd = str(payload.get("password") or "").strip()
         dom = str(payload.get("domain") or "").strip() or self._juying_domain
-        if aid or akey:
-            api = JuyingApi(app_id=aid, api_key=akey, domain=dom, proxy=self._juying_proxy)
+        if (aid and akey) or (user and pwd):
+            api = JuyingApi(
+                app_id=aid, api_key=akey, domain=dom, proxy=self._juying_proxy,
+                username=user, password=pwd,
+            )
             try:
                 ok, msg = api.check()
                 return JSONResponse({"success": ok, "message": msg})
             finally:
                 api.close()
         if not self._juying_api:
-            return JSONResponse({"success": False, "message": "聚影未启用或未配置 AppID/API Key/域名"})
+            return JSONResponse({"success": False, "message": "聚影未启用或未配置凭证（开发者 AppID/API Key 或账号密码）"})
         ok, msg = self._juying_api.check()
         return JSONResponse({"success": ok, "message": msg})
 
@@ -4340,6 +4350,8 @@ class TgSearch115(_PluginBase):
             "juying_enabled": False,
             "juying_app_id": "",
             "juying_api_key": "",
+            "juying_username": "",
+            "juying_password": "",
             "juying_domain": "https://www.jying.top",
             "juying_proxy": "",
             "pansou_enabled": True,

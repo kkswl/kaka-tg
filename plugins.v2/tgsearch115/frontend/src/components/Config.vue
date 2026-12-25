@@ -367,6 +367,15 @@
             <v-col cols="12">
               <v-text-field v-model="config.juying_api_key" label="API Key（个人凭证）" type="password" autocomplete="off" variant="outlined" density="compact" hide-details hint="个人中心管理的个人 API Key；只通过后端请求头发送" persistent-hint />
             </v-col>
+            <v-col cols="12" class="pt-0">
+              <div class="text-caption text-medium-emphasis">AppID/API Key 申请不到时，改用下方网站账号密码方式（自动登录搜索聚影站内资源）</div>
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-text-field v-model="config.juying_username" label="聚影用户名（网站账号）" variant="outlined" density="compact" hide-details hint="聚影网站注册的账号名或邮箱，与 AppID 二选一" persistent-hint />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-text-field v-model="config.juying_password" label="聚影密码（网站账号）" type="password" autocomplete="new-password" variant="outlined" density="compact" hide-details hint="仅保存在插件配置中，登录请求只走后端" persistent-hint />
+            </v-col>
             <v-col cols="12">
               <v-text-field v-model="config.juying_proxy" label="聚影专用代理（可选）" variant="outlined" density="compact" hide-details hint="留空默认直连；如需走特定代理请填URL；填 direct 强制直连不受MP全局代理影响" persistent-hint />
             </v-col>
@@ -584,6 +593,8 @@ const DEFAULTS = {
   juying_enabled: false,
   juying_app_id: '',
   juying_api_key: '',
+  juying_username: '',
+  juying_password: '',
   juying_domain: 'https://www.jying.top',
   pansou_enabled: true,
   pansou_url: 'http://192.168.1.15:8888',
@@ -981,11 +992,18 @@ async function check115Offline() {
 async function checkJuying() {
   const aid = (config.juying_app_id || '').trim()
   const akey = (config.juying_api_key || '').trim()
-  if (!aid || !akey) { snack('请先填 AppID 和 API Key', 'warning'); return }
+  const user = (config.juying_username || '').trim()
+  const pwd = (config.juying_password || '').trim()
+  if (!((aid && akey) || (user && pwd))) {
+    snack('请先填 AppID+API Key 或 聚影用户名+密码（二选一）', 'warning')
+    return
+  }
   juyingChecking.value = true
   const res = await apiPost('/check_juying', {
     app_id: aid,
     api_key: akey,
+    username: user,
+    password: pwd,
     domain: (config.juying_domain || '').trim(),
   })
   juyingChecking.value = false
