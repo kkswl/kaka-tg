@@ -252,7 +252,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "5.4.7"
+    plugin_version = "5.4.8"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -1042,11 +1042,10 @@ class TgSearch115(_PluginBase):
             return
         if now.hour < self._juying_checkin_hour:
             return
-        # 先占位避免 10 分钟轮询内重复触发；失败则放开允许下次重试
+        # 先占位：每天只执行一次（无论成败）——失败不重置，次日到点再试，
+        # 避免一天内 10 分钟轮询反复重试、反复推送失败通知（如站点风控 403）
         self._checkin_last_date = today
         ok, _ = self._run_checkin(manual=False)
-        if not ok:
-            self._checkin_last_date = ""
 
     def _run_checkin(self, manual: bool = False) -> tuple[bool, str]:
         """执行聚影签到（普通/幸运按开关），返回 (全部成功, 汇总消息)。"""

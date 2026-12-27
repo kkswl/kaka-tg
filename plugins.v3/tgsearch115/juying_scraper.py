@@ -291,8 +291,13 @@ class JuyingApi:
             url = f"{self.domain}{_WEB_LOGIN_PATH}"
             headers = {
                 "Content-Type": "application/json",
-                "Accept": "application/json",
+                "Accept": "application/json, text/plain, */*",
                 "X-Requested-With": "XMLHttpRequest",
+                "Origin": self.domain,
+                "Referer": f"{self.domain}/login",
+                "Sec-Fetch-Site": "same-origin",
+                "Sec-Fetch-Mode": "cors",
+                "Sec-Fetch-Dest": "empty",
             }
             # 站点响应不稳定，瞬时超时允许重试一次；只有凭据被明确拒绝才拉黑
             response = None
@@ -337,14 +342,27 @@ class JuyingApi:
                 self.last_error = message or "聚影账号或密码错误"
                 logger.warning("【TG115】聚影登录被拒绝 HTTP %s：%s", status, self.last_error)
                 return False
+            if status == 403:
+                message = ""
+                if isinstance(data, dict):
+                    message = str(data.get("message") or data.get("code") or "").strip()
+                self.last_error = message or "聚影登录接口异常（HTTP 403 站点风控拦截）"
+                logger.warning("【TG115】聚影登录被拦截 HTTP 403：%s", self.last_error)
+                return False
             self.last_error = "聚影登录接口异常（HTTP %s）" % status
             logger.warning("【TG115】聚影登录异常 HTTP %s", status)
             return False
 
     def _web_headers(self) -> dict[str, str]:
         headers = {
-            "Accept": "application/json",
+            "Accept": "application/json, text/plain, */*",
             "X-Requested-With": "XMLHttpRequest",
+            # 站点风控校验 Origin/Referer/Sec-Fetch，缺少会判为非官方客户端 403
+            "Origin": self.domain,
+            "Referer": f"{self.domain}/",
+            "Sec-Fetch-Site": "same-origin",
+            "Sec-Fetch-Mode": "cors",
+            "Sec-Fetch-Dest": "empty",
         }
         if self._web_token:
             headers["X-App-User-Token"] = self._web_token
@@ -504,7 +522,9 @@ class JuyingApi:
             return True, message or f"{label}成功"
         if isinstance(data, dict):
             message = str(data.get("message") or "").strip()
-            if any(k in message for k in ("已签", "已领取", "已选择", "不能")):
+            # 站点对"已完成"的幸运签到会返回如「幸运签到结果：+2 积分」的错误码
+            # 响应，属于当天已签成功的既成事实，按成功处理避免误报失败
+            if any(k in message for k in ("已签", "已领取", "已选择", "不能", "签到结果")):
                 return True, message or "今日已处理"
             if message:
                 return False, message
@@ -944,7 +964,15 @@ class JuyingApi:
 
             kwargs: dict[str, Any] = {
                 "timeout": 15.0,
-                "headers": {"User-Agent": "MoviePilot-TgSearch115/4.8"},
+                # 聚影站点已上线反自动化风控（client_not_allowed）：非浏览器
+                # UA 的请求会被 403 拦截，因此统一使用浏览器 UA。
+                "headers": {
+                    "User-Agent": (
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+                    ),
+                    "Accept-Language": "zh-CN,zh;q=0.9",
+                },
                 "follow_redirects": True,
                 "trust_env": False,
             }

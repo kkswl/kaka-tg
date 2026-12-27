@@ -267,7 +267,7 @@
       <v-divider />
       <v-card-text class="manual-search-body">
         <v-alert v-if="versionMismatch" type="warning" variant="tonal" density="compact" class="mb-3">
-          插件后端与前端资源版本不一致，请刷新 MoviePilot 插件资源缓存。
+          插件后端仍在运行旧版本（升级后未重载）。请重启 MoviePilot，或在插件管理中重载本插件后刷新页面。
         </v-alert>
         <div class="manual-search-shell" data-testid="manual-search-root">
           <div class="manual-filter-row mb-2" data-testid="manual-source-filter">
@@ -462,7 +462,7 @@ import {
   openResourceLink,
 } from '../manualActions.js'
 
-const FRONTEND_VERSION = '4.12.7'
+const FRONTEND_VERSION = '4.12.8'
 const FRONTEND_BUILD_ID = typeof __TG115_BUILD_ID__ === 'string' ? __TG115_BUILD_ID__ : 'v4.12.5'
 const FRONTEND_BUILD_TIME = typeof __TG115_BUILD_TIME__ === 'string' ? __TG115_BUILD_TIME__ : 'unknown'
 

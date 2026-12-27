@@ -311,7 +311,7 @@ const _hoisted_87 = {
 };
 const _hoisted_88 = { class: "text-caption text-medium-emphasis" };
 const {computed,getCurrentInstance,onMounted,onUnmounted,reactive,ref,watch} = await importShared('vue');
-const FRONTEND_VERSION = "5.4.7";
+const FRONTEND_VERSION = "4.12.8";
 const MANUAL_CACHE_KEY = "TgSearch115:manual-search:v2";
 const FORCE_TIMELINE_CONFIRMATION = "强制清理诊断记录";
 const _sfc_main = {
@@ -322,8 +322,8 @@ const _sfc_main = {
   },
   emits: ["close", "back"],
   setup(__props, { emit: __emit }) {
-    const FRONTEND_BUILD_ID = "v5.4.7" ;
-    const FRONTEND_BUILD_TIME = "2026-12-25T09:28:22.371Z" ;
+    const FRONTEND_BUILD_ID = "v4.12.8" ;
+    const FRONTEND_BUILD_TIME = "2026-12-27T02:42:38.008Z" ;
     const props = __props;
     const emit = __emit;
     const instance = getCurrentInstance();
@@ -1783,7 +1783,7 @@ const _sfc_main = {
                   class: "mb-3"
                 }, {
                   default: _withCtx(() => [..._cache[51] || (_cache[51] = [
-                    _createTextVNode(" 插件后端与前端资源版本不一致，请刷新 MoviePilot 插件资源缓存。 ", -1)
+                    _createTextVNode(" 插件后端仍在运行旧版本（升级后未重载）。请重启 MoviePilot，或在插件管理中重载本插件后刷新页面。 ", -1)
                   ])]),
                   _: 1
                 })) : _createCommentVNode("", true),
@@ -2098,6 +2098,6 @@ const _sfc_main = {
     };
   }
 };
-const Page = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-e706ebac"]]);
+const Page = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-baa2845a"]]);
 
 export { Page as default };
