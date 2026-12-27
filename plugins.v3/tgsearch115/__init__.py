@@ -252,7 +252,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "5.4.11"
+    plugin_version = "5.4.12"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -440,7 +440,7 @@ class TgSearch115(_PluginBase):
             and not self._wait_for_mp_organize
         )
         self._periodic_enabled = self._to_bool(config.get("periodic_enabled"), True)
-        self._period_hours = min(3, max(1, self._safe_int(config.get("period_hours"), 2)))
+        self._period_hours = min(24, max(1, self._safe_int(config.get("period_hours"), 2)))
         self._jitter_minutes = min(10, max(0, self._safe_int(config.get("jitter_minutes"), 10)))
         self._source_item_delay_min = self._safe_float(config.get("source_item_delay_min"), 5.0)
         self._source_item_delay_max = max(
@@ -918,7 +918,8 @@ class TgSearch115(_PluginBase):
             jitter_minutes=self._jitter_minutes,
             between_items=(self._source_item_delay_min, self._source_item_delay_max),
             queue_size=100,
-            periodic_enabled=self._periodic_enabled,
+            # 内置周期线程已并入 MP 定时服务（get_service），插件内不再另起周期线程
+            periodic_enabled=False,
             on_subscription_queued=self._record_queued_subscription,
         )
         self._coordinator.start()
@@ -926,9 +927,8 @@ class TgSearch115(_PluginBase):
         self._start_checkin_scheduler()
         self._start_juying_warmup()
         logger.info(
-            f"【TG115】搜索队列已启动，周期搜索"
-            f"{'已开启' if self._periodic_enabled else '已关闭'}，"
-            f"周期 {self._period_hours} 小时，随机抖动 0-{self._jitter_minutes} 分钟"
+            f"【TG115】搜索队列已启动；定时搜索已合并为 MP 定时服务："
+            f"{'每 ' + str(self._period_hours) + ' 小时' if self._periodic_enabled else '「定时搜索」开关已关闭，未注册定时服务'}"
         )
 
     def _stop_coordinator(self):
@@ -1097,24 +1097,26 @@ class TgSearch115(_PluginBase):
                 if to_moviepilot_media_type(item.type, MediaType) in (MediaType.MOVIE, MediaType.TV)]
 
     def get_service(self) -> List[Dict[str, Any]]:
-        """【插件服务】接入 MoviePilot 定时服务页面：每 12 小时搜索一次全部订阅资源。
+        """【插件服务】定时搜索全部订阅资源（唯一入口，已与插件内置周期线程合并）。
 
-        复用插件统一搜索队列（scan_now 低优先级入队），不抢占新增订阅事件的即时处理；
-        在 MP 定时服务页面可查看该服务的等待/运行状态。"""
-        if not self.get_state():
+        间隔取插件设置中的「搜索周期」，MP 定时服务页面按该间隔触发 scan_now
+        （低优先级入队，不抢占新增订阅事件的即时处理）；「定时搜索」开关关闭时
+        不注册服务。修改周期后保存插件配置（MP 重载插件）即生效。"""
+        if not self.get_state() or not self._periodic_enabled:
             return []
+        hours = self._period_hours
         return [
             {
                 "id": "TgSearch115SubscribeSearch",
-                "name": "拦截mp订阅 · 全部订阅资源搜索（12小时）",
+                "name": f"拦截mp订阅 · 全部订阅资源搜索（每{hours}小时）",
                 "trigger": "interval",
                 "func": self.scheduled_subscribe_search,
-                "kwargs": {"hours": 12},
+                "kwargs": {"hours": hours},
             }
         ]
 
     def scheduled_subscribe_search(self):
-        """定时服务入口：遍历全部订阅资源并排队搜索（每 12 小时由 MP 调度触发）。"""
+        """定时服务入口：遍历全部订阅资源并排队搜索（按插件「搜索周期」由 MP 调度触发）。"""
         if not self._enabled:
             logger.info("【TG115】定时服务触发，但插件已停用，本轮跳过")
             return

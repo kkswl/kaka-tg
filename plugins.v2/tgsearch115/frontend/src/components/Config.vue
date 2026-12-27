@@ -241,9 +241,8 @@
             <v-col cols="6" md="4" class="config-switch-row"><span class="text-body-2">取消后自动切换</span><v-switch v-model="config.magnet_cancel_failover" color="primary" hide-details density="compact" /></v-col>
             <v-col cols="6" md="4" class="config-switch-row"><span class="text-body-2">候选耗尽后回退 MP</span><v-switch v-model="config.magnet_fallback_enabled" color="primary" hide-details density="compact" /></v-col>
             <v-col cols="12"><div class="config-section-title">搜索与来源设置</div></v-col>
-            <v-col cols="12" md="6" class="config-switch-row"><span class="text-body-2">周期搜索 MP 活动订阅</span><v-switch v-model="config.periodic_enabled" color="primary" hide-details density="compact" /></v-col>
-            <v-col cols="12" md="4"><v-select v-model="config.period_hours" :items="periodOptions" label="搜索周期" variant="outlined" density="compact" hide-details /></v-col>
-            <v-col cols="12" md="4"><v-text-field v-model="config.jitter_minutes" label="随机抖动（分钟）" type="number" min="0" max="10" variant="outlined" density="compact" hide-details /></v-col>
+            <v-col cols="12" md="6" class="config-switch-row"><span class="text-body-2">定时搜索全部订阅（MP 定时服务）</span><v-switch v-model="config.periodic_enabled" color="primary" hide-details density="compact" /></v-col>
+            <v-col cols="12" md="6"><v-select v-model="config.period_hours" :items="periodOptions" label="搜索周期（定时服务间隔）" variant="outlined" density="compact" hint="唯一定时入口：MP「定时服务」页面按此间隔搜索全部订阅；修改后保存配置即生效" persistent-hint /></v-col>
             <v-col cols="12" md="4"><v-text-field v-model="config.search_cache_hours" label="搜索缓存（小时）" type="number" min="1" max="6" variant="outlined" density="compact" hide-details /></v-col>
             <v-col cols="12" md="4"><v-select v-model="config.tg_concurrency" :items="tgConcurrencyOptions" label="TG 并发" variant="outlined" density="compact" hide-details /></v-col>
             <v-col cols="6" md="4"><v-text-field v-model="config.tg_page_delay_min" label="TG 最小间隔（秒）" type="number" step="0.1" min="0.2" variant="outlined" density="compact" hide-details /></v-col>
@@ -709,6 +708,9 @@ const periodOptions = [
   { title: '每 1 小时', value: 1 },
   { title: '每 2 小时', value: 2 },
   { title: '每 3 小时', value: 3 },
+  { title: '每 6 小时', value: 6 },
+  { title: '每 12 小时', value: 12 },
+  { title: '每 24 小时', value: 24 },
 ]
 const tgConcurrencyOptions = [
   { title: '1（最保守）', value: 1 },
