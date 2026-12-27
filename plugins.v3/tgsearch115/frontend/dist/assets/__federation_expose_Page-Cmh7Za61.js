@@ -311,7 +311,7 @@ const _hoisted_87 = {
 };
 const _hoisted_88 = { class: "text-caption text-medium-emphasis" };
 const {computed,getCurrentInstance,onMounted,onUnmounted,reactive,ref,watch} = await importShared('vue');
-const FRONTEND_VERSION = "5.4.9";
+const FRONTEND_VERSION = "5.4.10";
 const MANUAL_CACHE_KEY = "TgSearch115:manual-search:v2";
 const FORCE_TIMELINE_CONFIRMATION = "强制清理诊断记录";
 const _sfc_main = {
@@ -322,8 +322,8 @@ const _sfc_main = {
   },
   emits: ["close", "back"],
   setup(__props, { emit: __emit }) {
-    const FRONTEND_BUILD_ID = "v5.4.9" ;
-    const FRONTEND_BUILD_TIME = "2026-12-27T03:33:51.988Z" ;
+    const FRONTEND_BUILD_ID = "v5.4.10" ;
+    const FRONTEND_BUILD_TIME = "2026-12-27T03:41:40.490Z" ;
     const props = __props;
     const emit = __emit;
     const instance = getCurrentInstance();
@@ -367,6 +367,7 @@ const _sfc_main = {
       { title: "迅雷网盘", value: "xunlei" },
       { title: "百度网盘", value: "baidu" },
       { title: "夸克网盘", value: "quark" },
+      { title: "光环云盘", value: "guangya" },
       { title: "天翼网盘", value: "cloud189" },
       { title: "115网盘", value: "115" },
       { title: "UC网盘", value: "uc" },
@@ -559,7 +560,7 @@ const _sfc_main = {
       return { tg: "TG", site: "观影", pansou: "PanSou", juying: "聚影" }[value] || value || "未知";
     }
     function manualPanLabel(value) {
-      return { "115": "115网盘", quark: "夸克网盘", baidu: "百度网盘", aliyun: "阿里网盘", xunlei: "迅雷网盘", cloud189: "天翼网盘", uc: "UC网盘", "123": "123网盘", magnet: "磁力" }[value] || "其他";
+      return { "115": "115网盘", quark: "夸克网盘", baidu: "百度网盘", aliyun: "阿里网盘", xunlei: "迅雷网盘", cloud189: "天翼网盘", uc: "UC网盘", "123": "123网盘", guangya: "光环云盘", magnet: "磁力" }[value] || "其他";
     }
     function manualQualityLabel(item) {
       return { "4k": "4K", "1080p": "1080P", "720p": "720P" }[item?.resolution] || "未知";
@@ -2098,6 +2099,6 @@ const _sfc_main = {
     };
   }
 };
-const Page = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-bb133c35"]]);
+const Page = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-89d945e1"]]);
 
 export { Page as default };

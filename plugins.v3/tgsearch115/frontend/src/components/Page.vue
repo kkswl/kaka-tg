@@ -462,7 +462,7 @@ import {
   openResourceLink,
 } from '../manualActions.js'
 
-const FRONTEND_VERSION = '5.4.9'
+const FRONTEND_VERSION = '5.4.10'
 const FRONTEND_BUILD_ID = typeof __TG115_BUILD_ID__ === 'string' ? __TG115_BUILD_ID__ : 'v5.4.5'
 const FRONTEND_BUILD_TIME = typeof __TG115_BUILD_TIME__ === 'string' ? __TG115_BUILD_TIME__ : 'unknown'
 
@@ -505,6 +505,7 @@ const MANUAL_MAGNET_FILTERS = [
 const MANUAL_PAN_FILTERS = [
   { title: '全部', value: 'all' }, { title: '迅雷网盘', value: 'xunlei' },
   { title: '百度网盘', value: 'baidu' }, { title: '夸克网盘', value: 'quark' },
+  { title: '光环云盘', value: 'guangya' },
   { title: '天翼网盘', value: 'cloud189' }, { title: '115网盘', value: '115' },
   { title: 'UC网盘', value: 'uc' }, { title: '阿里网盘', value: 'aliyun' },
   { title: '123网盘', value: '123' }, { title: '其他', value: 'other' },
@@ -668,7 +669,7 @@ async function runManualSearch() {
 }
 
 function manualSourceLabel(value) { return ({ tg: 'TG', site: '观影', pansou: 'PanSou', juying: '聚影' })[value] || value || '未知' }
-function manualPanLabel(value) { return ({ '115': '115网盘', quark: '夸克网盘', baidu: '百度网盘', aliyun: '阿里网盘', xunlei: '迅雷网盘', cloud189: '天翼网盘', uc: 'UC网盘', '123': '123网盘', magnet: '磁力' })[value] || '其他' }
+function manualPanLabel(value) { return ({ '115': '115网盘', quark: '夸克网盘', baidu: '百度网盘', aliyun: '阿里网盘', xunlei: '迅雷网盘', cloud189: '天翼网盘', uc: 'UC网盘', '123': '123网盘', guangya: '光环云盘', magnet: '磁力' })[value] || '其他' }
 function manualQualityLabel(item) { return ({ '4k': '4K', '1080p': '1080P', '720p': '720P' })[item?.resolution] || '未知' }
 function manualFullUrl(item) {
   let url = getResourceLink(item)

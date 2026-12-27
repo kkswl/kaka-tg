@@ -51,6 +51,21 @@ _TYPE_MAP = {
     "magnet": "magnet",
     "bt": "magnet",
     "ed2k": "magnet",
+    "guangya": "guangya",
+    "guangyapan": "guangya",
+    "mobile": "mobile",
+    "pikpak": "pikpak",
+    "123": "123",
+}
+
+# 聚影 resource_type -> 中文展示名（pan_label / 资源标题用）
+_TYPE_NAMES = {
+    "115": "115网盘", "quark": "夸克网盘", "baidu": "百度网盘",
+    "aliyun": "阿里云盘", "alipan": "阿里云盘", "aliyundrive": "阿里云盘",
+    "xunlei": "迅雷网盘", "cloud189": "天翼网盘", "189": "天翼网盘",
+    "uc": "UC网盘", "magnet": "磁力链接", "bt": "磁力链接", "ed2k": "磁力链接",
+    "guangya": "光环云盘", "guangyapan": "光环云盘", "mobile": "移动云盘",
+    "pikpak": "PikPak", "123": "123网盘",
 }
 
 
@@ -436,15 +451,17 @@ class JuyingApi:
         code = str(resource.get("extraction_code") or "").strip()
         file_size = str(resource.get("file_size") or "").strip()
         resolution = str(resource.get("resolution") or "").strip()
+        type_name = _TYPE_NAMES.get(resource_type) or (resource_type or "网盘")
         parts = [p for p in (resolution, file_size) if p]
-        desc = f"{movie_title}（{' · '.join(parts)}）" if parts else movie_title
+        info_bits = [type_name] + parts + ([f"提取码 {code}"] if code else [])
+        desc = f"{movie_title} · " + " · ".join(info_bits)
         return SiteHit(
             share_url=link,
             receive_code=code,
             resource_title=desc,
             text=desc,
             pan_type=pan_type,
-            pan_label=resource_type,
+            pan_label=type_name,
             source_title=movie_title,
             channel_name="聚影",
             pub_date=None,
