@@ -249,7 +249,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "4.12.10"
+    plugin_version = "4.12.11"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -1066,6 +1066,38 @@ class TgSearch115(_PluginBase):
         """Reconcile CMS records, then return all subscriptions for active filtering."""
         self._reconcile_cms_tasks()
         return SubscribeOper().list() or []
+
+    def get_service(self) -> List[Dict[str, Any]]:
+        """【插件服务】接入 MoviePilot 定时服务页面：每 12 小时搜索一次全部订阅资源。
+
+        复用插件统一搜索队列（scan_now 低优先级入队），不抢占新增订阅事件的即时处理；
+        在 MP 定时服务页面可查看该服务的等待/运行状态。"""
+        if not self.get_state():
+            return []
+        return [
+            {
+                "id": "TgSearch115SubscribeSearch",
+                "name": "拦截mp订阅 · 全部订阅资源搜索（12小时）",
+                "trigger": "interval",
+                "func": self.scheduled_subscribe_search,
+                "kwargs": {"hours": 12},
+            }
+        ]
+
+    def scheduled_subscribe_search(self):
+        """定时服务入口：遍历全部订阅资源并排队搜索（每 12 小时由 MP 调度触发）。"""
+        if not self._enabled:
+            logger.info("【TG115】定时服务触发，但插件已停用，本轮跳过")
+            return
+        coordinator = self._coordinator
+        if not coordinator:
+            logger.warning("【TG115】定时服务触发时搜索队列不可用，本轮跳过")
+            return
+        try:
+            enqueued = coordinator.scan_now()
+            logger.info(f"【TG115】定时服务：本轮订阅资源搜索已入队 {enqueued} 个订阅")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"【TG115】定时服务订阅搜索异常 type={type(exc).__name__}")
 
     def _claim_subscription(self, subscribe_id: int) -> bool:
         """Temporarily pause one subscription while all plugin sources are evaluated."""
