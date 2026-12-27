@@ -107,6 +107,7 @@ class JuyingApi:
         proxy: str | None = None,
         username: str = "",
         password: str = "",
+        personal_key: str = "",
     ) -> None:
         self.app_id = str(app_id or "").strip()
         self.api_key = str(api_key or "").strip()
@@ -123,14 +124,20 @@ class JuyingApi:
         self.last_summary: dict[str, int] = {}
         self.last_cache_hit = False
         self.last_result_count = 0
-        # 账号密码（网页 API）模式状态
-        self.use_web_auth = bool(self.username and self.password)
+        # 个人 API Key（官方 /api/read/v1/ + /api/key/v1/）模式：优先级最高。
+        # 资源链接直接下发（link_exposed），无需登录/CSRF/access 换链。
+        self.personal_key = str(personal_key or "").strip()
+        self.use_personal_key = bool(self.personal_key) and bool(self.domain)
+        # 账号密码（网页 API）模式状态（个人 Key 未配置时启用）
+        self.use_web_auth = bool(self.username and self.password) and not self.use_personal_key
         self._web_token = ""
         self._web_login_failed = False
         self._web_login_lock = threading.Lock()
         self._web_login_at = 0.0
 
     def is_ready(self) -> bool:
+        if self.domain and self.use_personal_key:
+            return True
         if self.domain and self.use_web_auth:
             return True
         return bool(self.app_id and self.api_key and self.domain)
@@ -152,6 +159,8 @@ class JuyingApi:
             self.last_error = "搜索关键词长度不足"
             return []
         try:
+            if self.use_personal_key:
+                return self._do_key_search(keyword, year)
             if self.use_web_auth:
                 return self._do_web_search(keyword, year, media_type)
             return self._do_search(keyword, year, media_type)
@@ -164,7 +173,9 @@ class JuyingApi:
         """Run one minimal read-only authenticated search without exposing secrets."""
         self._reset_diagnostics()
         if not self.is_ready():
-            return False, "未配置 AppID/API Key 或网站账号密码（需域名）"
+            return False, "未配置个人 API Key / AppID+API Key 或网站账号密码（需域名）"
+        if self.use_personal_key:
+            return self._key_check()
         if self.use_web_auth:
             return self._web_check()
         try:
@@ -194,7 +205,17 @@ class JuyingApi:
         """轻量连通检查：只验证登录并返回延迟（不做完整搜索取资源流程）。"""
         t0 = time.monotonic()
         if not self.is_ready():
-            return False, "未配置网站账号密码（需域名）"
+            return False, "未配置个人 API Key 或网站账号密码（需域名）"
+        if self.use_personal_key:
+            status, _ = self._key_get("/api/read/v1/movies/", {"q": "测试", "page_size": 1})
+            cost_ms = int((time.monotonic() - t0) * 1000)
+            if status == 200:
+                return True, f"个人 API Key 有效，延迟 {cost_ms} ms"
+            if status == 401:
+                return False, f"个人 API Key 无效或已撤销（{cost_ms} ms）"
+            if status == 429:
+                return False, f"接口限流，稍后再试（{cost_ms} ms）"
+            return False, f"聚影个人 API 接口异常（HTTP {status}，{cost_ms} ms）"
         if self.use_web_auth:
             ok = self._web_login(force=True, attempts=1)
             cost_ms = int((time.monotonic() - t0) * 1000)
@@ -206,6 +227,14 @@ class JuyingApi:
 
     def status_info(self) -> dict[str, object]:
         """登录状态卡数据（前端 /auth_status 用）。"""
+        if self.use_personal_key:
+            return {
+                "mode": "个人 API Key",
+                "username": "官方接口模式",
+                "logged_in": True,  # 无会话态，Key 有效即可用
+                "last_login_at": 0.0,
+                "expires_days": None,
+            }
         if self.use_web_auth:
             return {
                 "mode": "账号密码",
@@ -231,6 +260,196 @@ class JuyingApi:
             except Exception as exc:  # noqa: BLE001
                 logger.debug("【TG115】关闭聚影客户端失败 type=%s", type(exc).__name__)
             self._http = None
+
+    # ------------------------------------------------------------------
+    # 个人 API Key 模式（官方 /api/read/v1/ + /api/key/v1/，X-API-Key 头）
+    # ------------------------------------------------------------------
+
+    def _key_headers(self) -> dict[str, str]:
+        """官方文档要求 Key 仅通过请求头传递（X-API-Key）。"""
+        return {"Accept": "application/json", "X-API-Key": self.personal_key}
+
+    def _key_get(self, path: str, params: dict[str, Any] | None = None,
+                 timeout: float | None = None) -> tuple[int, Any]:
+        """GET 个人 Key 接口；瞬时网络错误重试一次。返回 (status_code, data)。"""
+        url = f"{self.domain}{path}"
+        t = float(timeout) if timeout else _WEB_TIMEOUT
+        response = None
+        for attempt in range(2):
+            try:
+                response = self._client().get(
+                    url, params=params or None, headers=self._key_headers(), timeout=t
+                )
+                break
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(
+                    "【TG115】聚影个人 Key 请求异常 type=%s（第 %s 次）path=%s",
+                    type(exc).__name__, attempt + 1, path,
+                )
+                if attempt == 0:
+                    time.sleep(2)
+        if response is None:
+            self.last_error = "聚影个人 Key 接口连接失败（站点响应慢）"
+            return 0, None
+        status = int(getattr(response, "status_code", 0) or 0)
+        self.last_error_status = status if status >= 400 else None
+        try:
+            data = response.json()
+        except Exception:  # noqa: BLE001
+            data = None
+        if status == 401:
+            self.last_error = "个人 API Key 无效或已撤销"
+            logger.warning("【TG115】聚影个人 Key 鉴权失败 HTTP 401")
+        elif status == 429:
+            self.last_retry_after = _retry_after_seconds(getattr(response, "headers", {}))
+            self.last_error = "聚影个人 Key 接口限流"
+            logger.warning("【TG115】聚影个人 Key 接口限流 HTTP 429 retry_after=%s", self.last_retry_after)
+        elif status >= 500:
+            self.last_error = "聚影服务暂时不可用"
+        return status, data
+
+    def _key_check(self) -> tuple[bool, str]:
+        """个人 Key 连通检查：搜索接口一次 + 取一次资源验证真实链接下发。"""
+        t0 = time.monotonic()
+        status, data = self._key_get("/api/read/v1/movies/", {"q": "测试", "page_size": 5})
+        if status != 200:
+            return False, self.last_error or f"聚影个人 Key 接口异常（HTTP {status}）"
+        if not isinstance(data, dict) or str(data.get("status") or "") != "success":
+            return False, "聚影个人 Key 搜索接口返回异常"
+        movies = [m for m in (data.get("results") or []) if isinstance(m, dict)]
+        if not movies:
+            return True, "个人 API Key 有效，搜索接口正常（当前关键词无结果）"
+        movie_id = str(movies[0].get("id") or "").strip()
+        if movie_id:
+            rstatus, rdata = self._key_get(
+                f"/api/read/v1/movie/{movie_id}/resources/", {"page": 1}
+            )
+            if rstatus == 200 and isinstance(rdata, dict) and str(rdata.get("status") or "") == "success":
+                count = len(rdata.get("resources") or [])
+                cost_ms = int((time.monotonic() - t0) * 1000)
+                return True, f"个人 API Key 有效，资源接口正常（{count} 条，{cost_ms} ms）"
+            if rstatus:
+                return False, f"聚影资源接口异常（HTTP {rstatus}）"
+            return False, "聚影资源接口连接失败（站点响应慢）"
+        return True, "个人 API Key 有效，搜索接口正常"
+
+    def _key_checkin(self, label: str) -> tuple[bool, str]:
+        """本人签到：POST /api/key/v1/checkin/do/（请求体必须为空 JSON 对象）。
+
+        每日幂等：首次 200；当天重复 400 且 message 明确已签到状态（按成功处理）。"""
+        try:
+            status, data = self._key_get_or_post_for_checkin()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("【TG115】聚影个人 Key 签到异常 type=%s", type(exc).__name__)
+            return False, "签到请求失败（站点响应慢）"
+        return self._checkin_result(status, data, label)
+
+    def _key_get_or_post_for_checkin(self):
+        url = f"{self.domain}/api/key/v1/checkin/do/"
+        response = None
+        for attempt in range(2):
+            try:
+                response = self._client().post(
+                    url, json={}, headers=self._key_headers(), timeout=_WEB_TIMEOUT
+                )
+                break
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(
+                    "【TG115】聚影个人 Key 签到请求异常 type=%s（第 %s 次）",
+                    type(exc).__name__, attempt + 1,
+                )
+                if attempt == 0:
+                    time.sleep(2)
+        if response is None:
+            return 0, None
+        status = int(getattr(response, "status_code", 0) or 0)
+        try:
+            data = response.json()
+        except Exception:  # noqa: BLE001
+            data = None
+        return status, data
+
+    def _do_key_search(self, keyword: str, year: int | None) -> list[SiteHit]:
+        """个人 Key 搜索：read/v1 搜影片 → 取有效资源（链接直接下发，无需换链）。"""
+        deadline = time.monotonic() + _WEB_SEARCH_TOTAL_BUDGET
+        status, data = self._key_get(
+            "/api/read/v1/movies/", {"q": keyword, "page": 1, "page_size": 10}
+        )
+        if status != 200:
+            logger.warning("【TG115】聚影个人 Key 搜索失败 HTTP %s：%s", status, self.last_error)
+            return []
+        if not isinstance(data, dict) or str(data.get("status") or "") != "success":
+            self.last_error = "聚影个人 Key 搜索接口返回异常"
+            return []
+        movies = [m for m in (data.get("results") or []) if isinstance(m, dict)]
+        if not movies:
+            self.last_error = ""
+            return []
+        seen: set[str] = set()
+        hits: list[SiteHit] = []
+        movie_titles = 0
+        for movie in movies:
+            if time.monotonic() > deadline:
+                break
+            movie_id = str(movie.get("id") or "").strip()
+            if not movie_id:
+                continue
+            movie_title = str(movie.get("title") or "").strip() or keyword
+            rstatus, rdata = self._key_get(
+                f"/api/read/v1/movie/{movie_id}/resources/", {"page": 1}
+            )
+            if rstatus != 200 or not isinstance(rdata, dict) or str(rdata.get("status") or "") != "success":
+                continue
+            movie_titles += 1
+            for item in (rdata.get("resources") or []):
+                if not isinstance(item, dict):
+                    continue
+                hit = self._key_resource_to_hit(item, movie_title, year, seen)
+                if hit:
+                    hits.append(hit)
+        if not hits and movie_titles:
+            self.last_error = f"命中影片 {movie_titles} 部但未取到有效资源（站点该时段无资源或响应慢）"
+        elif not hits and not movie_titles:
+            self.last_error = "命中影片但资源接口均失败（站点响应慢）"
+        self.last_result_count = len(hits)
+        logger.info("【TG115】聚影个人 Key 搜索「%s」命中影片 %s 部，资源 %s 条", keyword, movie_titles, len(hits))
+        return hits
+
+    def _key_resource_to_hit(
+        self,
+        resource: dict[str, Any],
+        movie_title: str,
+        year: int | None,
+        seen: set[str],
+    ) -> SiteHit | None:
+        """read/v1 资源（link_exposed 直接下发）转 SiteHit。"""
+        link = str(resource.get("share_link") or "").strip()
+        parsed_link = urlparse(link)
+        if parsed_link.scheme not in {"http", "https", "magnet"}:
+            return None
+        key_l = link.casefold()
+        if key_l in seen:
+            return None
+        seen.add(key_l)
+        resource_type = str(resource.get("resource_type") or "").strip().casefold()
+        pan_type = _TYPE_MAP.get(resource_type) or _classify_pan(link)
+        code = str(resource.get("extraction_code") or "").strip()
+        file_size = str(resource.get("file_size") or "").strip()
+        resolution = str(resource.get("resolution") or "").strip()
+        parts = [p for p in (resolution, file_size) if p]
+        desc = f"{movie_title}（{' · '.join(parts)}）" if parts else movie_title
+        return SiteHit(
+            share_url=link,
+            receive_code=code,
+            resource_title=desc,
+            text=desc,
+            pan_type=pan_type,
+            pan_label=resource_type,
+            source_title=movie_title,
+            channel_name="聚影",
+            pub_date=None,
+            year=year,
+        )
 
     # ------------------------------------------------------------------
     # 账号密码（网页 API）模式
@@ -480,7 +699,9 @@ class JuyingApi:
     # ------------------------------------------------------------------
 
     def checkin_normal(self) -> tuple[bool, str]:
-        """普通签到：POST /api/app/checkin/do/；"已签到"按成功处理。"""
+        """普通签到：个人 Key 走官方接口；网页模式 POST /api/app/checkin/do/。"""
+        if self.use_personal_key:
+            return self._key_checkin("普通签到")
         if not self.use_web_auth:
             return False, "未配置聚影账号密码"
         if not self._web_login():
@@ -493,7 +714,9 @@ class JuyingApi:
         return self._checkin_result(status, data, "普通签到")
 
     def checkin_luck(self) -> tuple[bool, str]:
-        """幸运签到：POST /api/app/checkin/luck/draw/ {"accept_risk": true}。"""
+        """幸运签到：仅网页模式支持（官方个人 Key 无幸运接口）。"""
+        if self.use_personal_key:
+            return False, "个人 Key 模式仅支持每日普通签到；幸运签到请只使用账号密码方式"
         if not self.use_web_auth:
             return False, "未配置聚影账号密码"
         if not self._web_login():

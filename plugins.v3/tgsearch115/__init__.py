@@ -252,7 +252,7 @@ class TgSearch115(_PluginBase):
         "支持 115 分享直接转存，磁力优先通过插件内置 115 离线；"
         "未命中或处理失败则平滑回退到 MoviePilot 默认站点搜索。"
     )
-    plugin_version = "5.4.8"
+    plugin_version = "5.4.9"
     plugin_author = "MoviePilot User"
     plugin_icon = "T"
     plugin_config_prefix = "plugin.tgsearch115"
@@ -587,6 +587,7 @@ class TgSearch115(_PluginBase):
         self._juying_enabled = self._to_bool(config.get("juying_enabled"), False)
         self._juying_app_id = config.get("juying_app_id") or ""
         self._juying_api_key = config.get("juying_api_key") or ""
+        self._juying_personal_key = str(config.get("juying_personal_key") or "").strip()
         self._juying_username = config.get("juying_username") or ""
         self._juying_password = config.get("juying_password") or ""
         self._juying_checkin_enabled = self._to_bool(config.get("juying_checkin_enabled"), False)
@@ -602,7 +603,8 @@ class TgSearch115(_PluginBase):
             self._juying_enabled
             and self._juying_domain
             and (
-                (self._juying_app_id and self._juying_api_key)
+                self._juying_personal_key
+                or (self._juying_app_id and self._juying_api_key)
                 or (self._juying_username and self._juying_password)
             )
         ):
@@ -610,6 +612,7 @@ class TgSearch115(_PluginBase):
                 app_id=self._juying_app_id, api_key=self._juying_api_key,
                 domain=self._juying_domain, proxy=self._juying_proxy,
                 username=self._juying_username, password=self._juying_password,
+                personal_key=self._juying_personal_key,
             )
         else:
             self._juying_api = None
@@ -1002,8 +1005,8 @@ class TgSearch115(_PluginBase):
         self._stop_checkin_scheduler()
         if not (self._juying_enabled and (self._juying_checkin_enabled or self._juying_luck_enabled)):
             return
-        if not (self._juying_api and self._juying_api.use_web_auth):
-            logger.warning("【TG115】聚影签到调度未启动：需启用聚影并填写网站账号密码")
+        if not (self._juying_api and (self._juying_api.use_web_auth or self._juying_api.use_personal_key)):
+            logger.warning("【TG115】聚影签到调度未启动：需启用聚影并填写个人 API Key 或网站账号密码")
             return
         self._checkin_stop = threading.Event()
         self._checkin_thread = threading.Thread(
@@ -1050,8 +1053,8 @@ class TgSearch115(_PluginBase):
     def _run_checkin(self, manual: bool = False) -> tuple[bool, str]:
         """执行聚影签到（普通/幸运按开关），返回 (全部成功, 汇总消息)。"""
         api = self._juying_api
-        if not api or not api.use_web_auth:
-            message = "聚影未启用网站账号密码方式，无法签到"
+        if not api or not (api.use_web_auth or api.use_personal_key):
+            message = "聚影未启用签到（需个人 API Key 或网站账号密码）"
             logger.warning("【TG115】%s", message)
             return False, message
         parts: list[str] = []
@@ -4559,6 +4562,7 @@ class TgSearch115(_PluginBase):
             "juying_enabled": False,
             "juying_app_id": "",
             "juying_api_key": "",
+            "juying_personal_key": "",
             "juying_username": "",
             "juying_password": "",
             "juying_checkin_enabled": False,

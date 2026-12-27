@@ -392,8 +392,11 @@
             <v-col cols="12">
               <v-text-field v-model="config.juying_domain" label="聚影站点域名" placeholder="https://www.jying.top" variant="outlined" density="compact" hide-details hint="默认使用聚影官方 HTTPS 域名；不填写接口路径" persistent-hint />
             </v-col>
+            <v-col cols="12">
+              <v-text-field v-model="config.juying_personal_key" label="个人 API Key（推荐，官方接口）" type="password" autocomplete="new-password" variant="outlined" density="compact" hide-details hint="jying.top 开发者页面申请的个人 Key；填了就走官方只读接口（无需登录、资源直链、更快更稳），优先于账号密码" persistent-hint />
+            </v-col>
             <v-col cols="12" md="6">
-              <v-text-field v-model="config.juying_username" label="聚影用户名（网站账号）" variant="outlined" density="compact" hide-details hint="聚影网站注册的账号名或邮箱" persistent-hint />
+              <v-text-field v-model="config.juying_username" label="聚影用户名（网站账号）" variant="outlined" density="compact" hide-details hint="未填个人 Key 时使用网页方式登录" persistent-hint />
             </v-col>
             <v-col cols="12" md="6">
               <v-text-field v-model="config.juying_password" label="聚影密码（网站账号）" type="password" autocomplete="new-password" variant="outlined" density="compact" hide-details hint="仅保存在插件配置中，登录请求只走后端" persistent-hint />
@@ -402,7 +405,7 @@
               <v-text-field v-model="config.juying_proxy" label="聚影专用代理（可选）" variant="outlined" density="compact" hide-details hint="留空默认直连；如需走特定代理请填URL；填 direct 强制直连不受MP全局代理影响" persistent-hint />
             </v-col>
             <v-col cols="12" class="pt-2">
-              <div class="text-caption text-medium-emphasis">每日签到（需已填上方网站账号密码，自动执行后会发送通知）</div>
+              <div class="text-caption text-medium-emphasis">每日签到（需个人 Key 或网站账号密码；自动执行后会发送通知，每天只执行一次）</div>
             </v-col>
             <v-col cols="12" md="6" class="d-flex align-center">
               <div class="mr-auto">
@@ -678,6 +681,7 @@ const DEFAULTS = {
   juying_enabled: false,
   juying_app_id: '',
   juying_api_key: '',
+  juying_personal_key: '',
   juying_username: '',
   juying_password: '',
   juying_checkin_enabled: false,
@@ -1138,17 +1142,19 @@ async function check115Offline() {
 async function checkJuying() {
   const aid = (config.juying_app_id || '').trim()
   const akey = (config.juying_api_key || '').trim()
+  const pkey = (config.juying_personal_key || '').trim()
   const user = (config.juying_username || '').trim()
   const pwd = (config.juying_password || '').trim()
-  if (!((aid && akey) || (user && pwd))) {
-    snack('请先填 AppID+API Key 或 聚影用户名+密码（二选一）', 'warning')
+  if (!(pkey || (aid && akey) || (user && pwd))) {
+    snack('请先填个人 API Key、AppID+API Key 或 聚影用户名+密码（任选其一）', 'warning')
     return
   }
   juyingChecking.value = true
-  snack('正在检测聚影登录（站点响应慢时最长约 40 秒）…', 'info')
+  snack('正在检测聚影连接（站点响应慢时最长约 40 秒）…', 'info')
   const res = await apiPost('/check_juying', {
     app_id: aid,
     api_key: akey,
+    personal_key: pkey,
     username: user,
     password: pwd,
     domain: (config.juying_domain || '').trim(),
